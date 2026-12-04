@@ -1,9 +1,7 @@
 ﻿using System;
-using Thry.ThryEditor.Helpers;
 using TMPro;
 using UdonSharp;
 using UnityEngine;
-using UnityEngine.UIElements;
 using VRC.SDK3.Components;
 using VRC.SDK3.Data;
 using VRC.SDKBase;
@@ -19,6 +17,7 @@ public class SizeRayScript : UdonSharpBehaviour
     private readonly float INPUT_THRESHOLD = 0.5f;
     private readonly float RAYCAST_POINT_DISTANCE = 1f;
     private DataList _playersInTrigger = new();
+    private DataList _objectsInTrigger = new();
 
     private VRCPlayerApi _playerHolding;
     private VRCPlayerApi _target;
@@ -32,6 +31,7 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private bool _debugMode = false;
     [SerializeField] private int _currentMode = 0;
     [SerializeField] private int _currentPower;
+    [SerializeField] private TMP_Text _debugDisplay;
 
     [Header("--- Dependencies ---")]
     [SerializeField] private VRCPickup _vrcPickup;
@@ -63,6 +63,32 @@ public class SizeRayScript : UdonSharpBehaviour
         // Gizmos.DrawRay(_raycastEmission.position, _lastRayHit.point);
         if (_target != null)
             Gizmos.DrawRay(_lastRayHit.point, _target.GetPosition());
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (_debugMode && _debugDisplay != null)
+        {
+            _objectsInTrigger.Add(other.gameObject.name);
+            PrintTriggerDebug();
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (_debugMode && _debugDisplay != null)
+        {
+            _objectsInTrigger.Remove(other.gameObject.name);
+            PrintTriggerDebug();
+        }
+    }
+
+    private void PrintTriggerDebug()
+    {
+        string inTrigger = "";
+        for (int i = 1; i < _objectsInTrigger.Count; i++)
+            inTrigger += "\n" + _objectsInTrigger[i];
+        _debugDisplay.text = inTrigger;
     }
 
     #endregion

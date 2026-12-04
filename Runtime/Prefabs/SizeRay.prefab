@@ -337,6 +337,7 @@ MonoBehaviour:
   _debugMode: 0
   _currentMode: 0
   _currentPower: 0
+  _debugDisplay: {fileID: 520928991911708261}
   _vrcPickup: {fileID: 5238065874271267209}
   _animator: {fileID: 8713562686554556214}
   _textMode: {fileID: 640435224834141445}
@@ -1631,8 +1632,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 20
-  m_fontSizeBase: 20
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
