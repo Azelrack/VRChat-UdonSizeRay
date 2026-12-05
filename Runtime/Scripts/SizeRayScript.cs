@@ -15,23 +15,24 @@ public class SizeRayScript : UdonSharpBehaviour
     /// Nice to avoid accidental push, especially for people with stick drifts.
     /// </summary>
     private readonly float INPUT_THRESHOLD = 0.5f;
-    private readonly float RAYCAST_POINT_DISTANCE = 1f;
-    private DataList _playersInTrigger = new();
-    private DataList _objectsInTrigger = new();
 
     private VRCPlayerApi _playerHolding;
-    private VRCPlayerApi _target;
-    private RaycastHit _lastRayHit;
+    private VRCPlayerApi _currentTarget;
+
+    [Tooltip("Size we will consider as the default/base for all scaling features and calculations.")]
+    [SerializeField] private float _referenceSize = 1.7f;
 
     [Tooltip("Adapts the Ray's size to the player's.")]
     [SerializeField] private bool _adaptiveSize;
+
+    [Tooltip("Maximum range the device can reach.")]
+    [SerializeField] private float _maxRange = 1000;
 
     [Header("--- Debug ---")]
     [Tooltip("Draws in editor raycast gizmos.")]
     [SerializeField] private bool _debugMode = false;
     [SerializeField] private int _currentMode = 0;
     [SerializeField] private int _currentPower;
-    [SerializeField] private TMP_Text _debugDisplay;
 
     [Header("--- Dependencies ---")]
     [SerializeField] private VRCPickup _vrcPickup;
@@ -43,14 +44,13 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private Transform _raycastEmission;
 
     private bool LocalPlayerHolding => Networking.LocalPlayer == _playerHolding;
-    private int TargetID => _target != null ? _target.playerId : -1;
 
     #region Unity Messages
 
     private void FixedUpdate()
     {
         if (_playerHolding != null)
-            SetTarget(TryGetTarget());
+            TrySetTarget();
     }
 
     private void OnDrawGizmos()
@@ -60,35 +60,6 @@ public class SizeRayScript : UdonSharpBehaviour
         Gizmos.color = Color.green;
         Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 20f);
         Gizmos.color = Color.white;
-        // Gizmos.DrawRay(_raycastEmission.position, _lastRayHit.point);
-        if (_target != null)
-            Gizmos.DrawRay(_lastRayHit.point, _target.GetPosition());
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (_debugMode && _debugDisplay != null)
-        {
-            _objectsInTrigger.Add(other.gameObject.name);
-            PrintTriggerDebug();
-        }
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (_debugMode && _debugDisplay != null)
-        {
-            _objectsInTrigger.Remove(other.gameObject.name);
-            PrintTriggerDebug();
-        }
-    }
-
-    private void PrintTriggerDebug()
-    {
-        string inTrigger = "";
-        for (int i = 1; i < _objectsInTrigger.Count; i++)
-            inTrigger += "\n" + _objectsInTrigger[i];
-        _debugDisplay.text = inTrigger;
     }
 
     #endregion
@@ -107,119 +78,116 @@ public class SizeRayScript : UdonSharpBehaviour
             ChangePower(value < 0 ? -1 : 1);
     }
 
-    public override void InputUse(bool value, UdonInputEventArgs args)
-    {
-
-    }
-
     public override void OnPickup()
     {
-        if (_vrcPickup.currentPlayer == Networking.LocalPlayer)
-            SetHolder(Networking.LocalPlayer);
+        if (Utilities.IsValid(_vrcPickup.currentPlayer) && _vrcPickup.currentPlayer.isLocal)
+            SetHolder(_vrcPickup.currentPlayer);
     }
 
     public override void OnDrop()
     {
-        base.OnDrop();
-        _playerHolding = null;
+        SetHolder(null);
     }
 
     #endregion
 
     #region Methods
 
-    public override void OnPlayerTriggerEnter(VRCPlayerApi player)
-    {
-        _playersInTrigger.Add(player.playerId);
-        SetTarget(TryGetTarget());
-        Debug.Log($"Enter {TargetID}:{player.playerId}");
-    }
+    /// <summary>
+    /// currentSize divided by <see cref="_referenceSize"/>.
+    /// </summary>
+    public float GetSizeRatio(float currentSize) => currentSize / _referenceSize;
 
-    public override void OnPlayerTriggerExit(VRCPlayerApi player)
+    private void TrySetTarget()
     {
-        if (_playersInTrigger.Contains(player.playerId))
-            _playersInTrigger.Remove(player.playerId);
-        if (TargetID == player.playerId)
-            SetTarget(TryGetTarget());
-        Debug.Log($"Exit {TargetID}:{player.playerId}");
-    }
+        var aim = _raycastEmission.forward * _maxRange;
 
-    public override void OnPlayerLeft(VRCPlayerApi player)
-    {
-        if (TargetID == player.playerId)
-            SetTarget(TryGetTarget());
-    }
-
-    private VRCPlayerApi TryGetTarget()
-    {
-        VRCPlayerApi closestPlayer = null;
-        float closestPlayerDistance = 0f;
-        foreach (DataToken id in _playersInTrigger.ToArray())
+        foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
         {
-            var player = VRCPlayerApi.GetPlayerById(id.Int);
-            var distance = Vector3.Distance(transform.position, player.GetPosition());
-            if (closestPlayer == null || distance < closestPlayerDistance)
+            if (player == _playerHolding)
+                continue;
+            if (CheckVirtualBounds(_raycastEmission.position, aim, player))
             {
-                closestPlayer = player;
-                closestPlayerDistance = distance;
+                SetTarget(player);
+                return;
             }
         }
-        return closestPlayer;
+        SetTarget(null);
     }
 
-    // private VRCPlayerApi TryGetTarget()
-    // {
-    //     if (Physics.Raycast(_raycastEmission.position, _raycastEmission.forward, out _lastRayHit, float.PositiveInfinity))
-    //     {
-    //         foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
-    //         {
-    //             if (!Utilities.IsValid(player))
-    //                 continue;
+    /// <summary>
+    /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
+    /// </summary>
+    private bool CheckVirtualBounds(Vector3 detectionA, Vector3 detectionB, VRCPlayerApi player)
+    {
+        var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
+        var playerHipsPost = player.GetBonePosition(HumanBodyBones.Hips);
+        var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
-    //             var playerPos = player.GetPosition();
-    //             var hitPoint = new Vector3(_lastRayHit.point.x, 0, _lastRayHit.point.z);
-    //             var playerPoint = new Vector3(playerPos.x, 0, playerPos.z);
+        var closestPoint = ClosestPointsOnTwoLines(
+            detectionA, detectionB, playerHeadPos, playerHipsPost,
+            out Vector3 a, out Vector3 b
+        );
+        var distance = Vector3.Distance(a, b);
 
-    //             if (Vector3.Distance(hitPoint, playerPoint) < RAYCAST_POINT_DISTANCE)
-    //                 return player;
-    //         }
-    //     }
-    //     return null;
-    // }
+        return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
+    }
 
-    // private bool CheckBoneProximity(Vector3 hitPoint, VRCPlayerApi player)
-    // {
-    //     for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
-    //     {
-    //         var bonePos = player.GetBonePosition((HumanBodyBones)i);
+    public static bool ClosestPointsOnTwoLines(
+        Vector3 line1pointA, Vector3 line1pointB, Vector3 line2pointA, Vector3 line2pointB,
+        out Vector3 closestPointLine1, out Vector3 closestPointLine2)
+    {
+        closestPointLine1 = Vector3.zero;
+        closestPointLine2 = Vector3.zero;
 
-    //         if (Vector3.Distance(bonePos, hitPoint) < RAYCAST_POINT_DISTANCE)
-    //             return true;
-    //     }
-    //     return false;
-    // }
+        float a = Vector3.Dot(line1pointB, line1pointB);
+        float b = Vector3.Dot(line1pointB, line2pointB);
+        float e = Vector3.Dot(line2pointB, line2pointB);
+        float d = a*e - b*b;
+
+        if (d != 0.0f) // Lines are not parallel
+        {
+            Vector3 r = line1pointA - line2pointA;
+            float c = Vector3.Dot(line1pointB, r);
+            float f = Vector3.Dot(line2pointB, r);
+            float s = (b*f - c*e) / d;
+            float t = (a*f - c*b) / d;
+
+            closestPointLine1 = line1pointA + line1pointB * s;
+            closestPointLine2 = line2pointA + line2pointB * t;
+            return true;
+        }
+        else
+            return false;
+    }
 
     private void SetTarget(VRCPlayerApi target)
     {
-        if (Utilities.IsValid(target) && TargetID != target.playerId)
+        if (Utilities.IsValid(target))
         {
-            _target = target;
-            _textTarget.text = $"TARGET: {target.displayName} - {target.GetAvatarEyeHeightAsMeters()}m";
+            if (target != _currentTarget)
+            {
+                _currentTarget = target;
+                _textTarget.text = $"TARGET: {target.displayName} - {target.GetAvatarEyeHeightAsMeters()}m";
+            }
         }
         else
         {
-            _target = null;
+            _currentTarget = null;
             _textTarget.text = "NO TARGET";
         }
     }
 
-    private void SetHolder(VRCPlayerApi holder)
+    private void SetHolder(VRCPlayerApi newHolder)
     {
-        if (Utilities.IsValid(holder) && _playerHolding != holder)
+        if (Utilities.IsValid(newHolder))
         {
-            Networking.SetOwner(holder, gameObject);
-            _playerHolding = holder;
-            _textUser.text = $"USER: {holder.displayName}";
+            if (_playerHolding == null || _playerHolding == newHolder)
+            {
+                Networking.SetOwner(newHolder, gameObject);
+                _playerHolding = newHolder;
+                _textUser.text = $"USER: {newHolder.displayName}";
+            }
         }
         else
         {
