@@ -42,6 +42,7 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private TMP_Text _textUser;
     [SerializeField] private AudioSource _audioSource;
     [SerializeField] private Transform _raycastEmission;
+    [SerializeField] private SizeRayTargetScript _sizeRayTarget;
 
     private bool LocalPlayerHolding => Networking.LocalPlayer == _playerHolding;
 
@@ -53,13 +54,28 @@ public class SizeRayScript : UdonSharpBehaviour
             TrySetTarget();
     }
 
+    private void Update()
+    {
+        if (!LocalPlayerHolding)
+            return;
+        if (Input.GetAxisRaw("Mouse ScrollWheel") > 0f)
+            ChangeMode(-1);
+        else if (Input.GetAxisRaw("Mouse ScrollWheel") < 0f)
+            ChangeMode(1);
+    }
+
     private void OnDrawGizmos()
     {
         if (!_debugMode)
             return;
         Gizmos.color = Color.green;
-        Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 20f);
+        Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 10f);
         Gizmos.color = Color.white;
+    }
+
+    void Start()
+    {
+        _animator.SetInteger("SelectedMode", _currentMode);
     }
 
     #endregion
@@ -68,14 +84,28 @@ public class SizeRayScript : UdonSharpBehaviour
 
     public override void InputMoveHorizontal(float value, UdonInputEventArgs args)
     {
-        if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
+        if (!LocalPlayerHolding)
+            return;
+        if (Networking.LocalPlayer.IsUserInVR() && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
             ChangeMode(value < 0 ? -1 : 1);
     }
 
     public override void InputMoveVertical(float value, UdonInputEventArgs args)
     {
+        Debug.Log($"Move {args.handType}");
         if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
             ChangePower(value < 0 ? -1 : 1);
+    }
+
+    public override void InputUse(bool value, UdonInputEventArgs args)
+    {
+        if (!LocalPlayerHolding)
+            return;
+        var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
+        var leftHandValid =  args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
+
+        if (leftHandValid || rightHandValid)
+            FireRay();
     }
 
     public override void OnPickup()
@@ -97,6 +127,11 @@ public class SizeRayScript : UdonSharpBehaviour
     /// currentSize divided by <see cref="_referenceSize"/>.
     /// </summary>
     public float GetSizeRatio(float currentSize) => currentSize / _referenceSize;
+
+    private void FireRay()
+    {
+
+    }
 
     private void TrySetTarget()
     {
