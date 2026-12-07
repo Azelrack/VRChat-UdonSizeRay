@@ -17,9 +17,26 @@ public class SizeRayScript : UdonSharpBehaviour
     /// </summary>
     private const float INPUT_THRESHOLD = 0.5f;
 
+    /// <summary>
+    /// Limits target scan refresh rate, to have a bit of mercy for potato computers.
+    /// Whatever you do to this value, the maximum will be limited to 50 times a second by <see cref="FixedUpdate"/>.
+    /// </summary>
+    private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
+
+    #endregion
+
+    #region Fields
+
     private VRCPlayerApi _playerHolding;
     private VRCPlayerApi _currentTarget;
     private bool _isRayActive = false;
+    private SkinnedMeshRenderer _skinnedMeshRenderer = null;
+    private VRCPickup _vrcPickup;
+    private Animator _animator;
+
+    #endregion
+
+    #region Customizable Settings
 
     [Tooltip("Size we will consider as the default/base for all scaling features and calculations.")]
     [SerializeField] private float _referenceSize = 1.7f;
@@ -50,9 +67,19 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private Transform _raycastEmission;
     [SerializeField] private SizeRayTargetScript _sizeRayTarget;
 
-    private bool LocalPlayerHolding => Networking.LocalPlayer == _playerHolding;
+    #endregion
+
+    private bool LocalPlayerHolding => _playerHolding != null && _playerHolding.isLocal;
 
     #region Unity Messages
+
+    private void Start()
+    {
+        _skinnedMeshRenderer = GetComponent<SkinnedMeshRenderer>();
+        _vrcPickup = GetComponent<VRCPickup>();
+        _animator = GetComponent<Animator>();
+        _animator.SetInteger("SelectedMode", _currentMode);
+    }
 
     private void FixedUpdate()
     {
