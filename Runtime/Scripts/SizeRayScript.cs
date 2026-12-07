@@ -122,6 +122,8 @@ public class SizeRayScript : UdonSharpBehaviour
 
     public override void OnDrop()
     {
+        if (_playerHolding.isLocal)
+            StopRay();
         SetHolder(null);
     }
 
@@ -237,6 +239,7 @@ public class SizeRayScript : UdonSharpBehaviour
         }
         else
         {
+            StopRay();
             _currentTarget = null;
             _textTarget.text = "NO TARGET";
         }
