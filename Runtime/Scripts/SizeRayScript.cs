@@ -12,7 +12,7 @@ using VRC.Udon.Common.Interfaces;
 [RequireComponent(typeof(SkinnedMeshRenderer))]
 [RequireComponent(typeof(VRCPickup))]
 [RequireComponent(typeof(Animator))]
-public class SizeRayScript : UdonSharpBehaviour
+public class SizeRayScript : SizeUdonSharpBehavior
 {
     #region Constants
 
@@ -43,9 +43,6 @@ public class SizeRayScript : UdonSharpBehaviour
 
     #region Customizable Settings
 
-    [Tooltip("Size we will consider as the default/base for all scaling features and calculations.")]
-    [SerializeField] private float _referenceSize = 1.7f;
-
     [Tooltip("Adapts the Ray's size to the player's.")]
     [SerializeField] private bool _adaptiveSize;
 
@@ -53,10 +50,14 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private float _maxRange = 1000;
 
     [Header("--- Debug ---")]
-    [Tooltip("Draws in editor raycast gizmos.")]
+    [Tooltip("Draws in editor raycast gizmos, and writes extra logs.")]
     [SerializeField] private bool _debugMode = false;
     [SerializeField] private int _currentMode = 0;
     [SerializeField] private int _currentPower;
+
+    [SerializeField] private Transform _leftHandScreenAnchor;
+    [SerializeField] private Transform _rightHandScreenAnchor;
+    [SerializeField] private GameObject _uiObject;
 
     #endregion
 
@@ -84,6 +85,7 @@ public class SizeRayScript : UdonSharpBehaviour
         _vrcPickup = GetComponent<VRCPickup>();
         _animator = GetComponent<Animator>();
         _animator.SetInteger("SelectedMode", _currentMode);
+        _uiObject.SetActive(false);
     }
 
     private void FixedUpdate()
@@ -119,7 +121,6 @@ public class SizeRayScript : UdonSharpBehaviour
 
     public override void InputMoveVertical(float value, UdonInputEventArgs args)
     {
-        Debug.Log($"Move {args.handType}");
         if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
             ChangePower(value < 0 ? -1 : 1);
     }
@@ -146,16 +147,22 @@ public class SizeRayScript : UdonSharpBehaviour
 
     public override void OnPickup()
     {
+        _uiObject.SetActive(true);
         if (!Utilities.IsValid(_vrcPickup.currentPlayer))
             return;
         if (_vrcPickup.currentPlayer.isLocal)
             SetHolder(_vrcPickup.currentPlayer);
+
+        // Auto adjust to left/right handed players
         if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Left)
-            _skinnedMeshRenderer.SetBlendShapeWeight(0, 1);
+            _uiObject.transform.position = _leftHandScreenAnchor.position;
+        if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Right)
+            _uiObject.transform.position = _rightHandScreenAnchor.position;
     }
 
     public override void OnDrop()
     {
+        _uiObject.SetActive(false);
         if (_playerHolding.isLocal)
             StopRay();
         SetHolder(null);

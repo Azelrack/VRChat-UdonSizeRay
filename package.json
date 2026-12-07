@@ -1,0 +1,32 @@
+{
+  "name": "com.azelrack.vrchat-udon-size-ray",
+  "version": "0.4.1",
+  "displayName": "Udon Size Ray",
+  "description": "Multi function size ray with fun features for VRChat Worlds.",
+  "unity": "2022.3",
+  "unityRelease": "22f1",
+  "documentationUrl": "https://github.com/Azelrack/VRChat-UdonSizeRay",
+  "changelogUrl": "https://github.com/Azelrack/VRChat-UdonSizeRay/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/Azelrack/VRChat-UdonSizeRay/blob/main/LICENSE",
+  "dependencies": {
+    "com.unity.textmeshpro": "3.0.6"
+ },
+   "vpmDependencies" : {
+    "com.vrchat.base": ">=3.10.6",
+    "com.vrchat.worlds": ">=3.10.6",
+    "com.vrchat.core.vpm-resolver": ">=0.1.29",
+    "com.azelrack.vrchat-udon-common-tools": "^0.1.4"
+  },
+ "keywords": [
+    "Script",
+    "Prefab",
+    "Shrink Ray",
+    "Size Ray",
+    "System"
+  ],
+  "author": {
+    "name": "Azelrack",
+    "email": "azelrack@gmail.com",
+    "url": "https://github.com/Azelrack"
+  }
+}
