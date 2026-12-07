@@ -10,7 +10,7 @@ public class SizeRayTargetScript : UdonSharpBehaviour
     private const int REFRESH_MILLISEC = 100; // 10 times a second
     private double _lastSizeTick = 0;
     private VRCPlayerApi _currentRayUser = null;
-    private int _currentMode = -1;
+    private int _currentMode = 1;
     private int _currentPower = 0;
 
     private void FixedUpdate()
@@ -53,23 +53,23 @@ public class SizeRayTargetScript : UdonSharpBehaviour
 
 
     [NetworkCallable]
-    public void ReceiveRay(int mode, int power, int playerID, int targetID)
+    public void ReceiveRay(int mode, int power, int rayUserID, int targetID)
     {
-        if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId != playerID)
+        if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId != rayUserID)
             StopRay(_currentRayUser.playerId, targetID);
-        _currentRayUser = VRCPlayerApi.GetPlayerById(playerID);
+        _currentRayUser = VRCPlayerApi.GetPlayerById(rayUserID);
         _currentMode = mode;
         _currentPower = power;
+        Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
     }
 
     [NetworkCallable]
-    public void StopRay(int playerID, int targetID)
+    public void StopRay(int rayUserID, int targetID)
     {
-        if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == playerID)
+        if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == rayUserID)
         {
             _currentRayUser = null;
-            _currentMode = -1;
-            _currentPower = 0;
+            Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }
     }
 }
