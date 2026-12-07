@@ -9,8 +9,13 @@ using VRC.Udon;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
 
+[RequireComponent(typeof(SkinnedMeshRenderer))]
+[RequireComponent(typeof(VRCPickup))]
+[RequireComponent(typeof(Animator))]
 public class SizeRayScript : UdonSharpBehaviour
 {
+    #region Constants
+
     /// <summary>
     /// Defines a minimum for an input to be pressed without the script taking it in consideration.
     /// Nice to avoid accidental push, especially for people with stick drifts.
@@ -108,11 +113,6 @@ public class SizeRayScript : UdonSharpBehaviour
         Gizmos.color = Color.white;
     }
 
-    void Start()
-    {
-        _animator.SetInteger("SelectedMode", _currentMode);
-    }
-
     #endregion
 
     #region Udon Events
@@ -146,8 +146,12 @@ public class SizeRayScript : UdonSharpBehaviour
 
     public override void OnPickup()
     {
-        if (Utilities.IsValid(_vrcPickup.currentPlayer) && _vrcPickup.currentPlayer.isLocal)
+        if (!Utilities.IsValid(_vrcPickup.currentPlayer))
+            return;
+        if (_vrcPickup.currentPlayer.isLocal)
             SetHolder(_vrcPickup.currentPlayer);
+        if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Left)
+            _skinnedMeshRenderer.SetBlendShapeWeight(0, 1);
     }
 
     public override void OnDrop()
@@ -209,34 +213,26 @@ public class SizeRayScript : UdonSharpBehaviour
         _isRayActive = false;
     }
 
-    private void TrySetTarget()
-    {
-        var aim = _raycastEmission.forward * _maxRange;
-
-        foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
-        {
-            if (player == _playerHolding)
-                continue;
-            if (CheckVirtualBounds(_raycastEmission.position, aim, player))
-            {
-                SetTarget(player);
-                return;
-            }
-        }
-        SetTarget(null);
-    }
-
     /// <summary>
     /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
     /// </summary>
+    /// <remarks>
+    /// I had to do this fake collider system because of the VRChat SDK only being capable of detecting the player controller capsule,
+    /// and that think doesn't scale: a 100m tall player has a ridiculously small 1m capsule at his feet.
+    /// </remarks>
     private bool CheckVirtualBounds(Vector3 detectionA, Vector3 detectionB, VRCPlayerApi player)
     {
         var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
-        var playerHipsPost = player.GetBonePosition(HumanBodyBones.Hips);
+        var playerHipsPos = player.GetBonePosition(HumanBodyBones.Hips);
         var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
+        // First test if potential target is in front of the ray
+        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(playerHipsPos))
+            return false;
+
+        // Then test if our fake RayCast comes close to the player segment collider
         var closestPoint = ClosestPointsOnTwoLines(
-            detectionA, detectionB, playerHeadPos, playerHipsPost,
+            detectionA, detectionB, playerHeadPos, playerHipsPos,
             out Vector3 a, out Vector3 b
         );
         var distance = Vector3.Distance(a, b);
@@ -244,7 +240,13 @@ public class SizeRayScript : UdonSharpBehaviour
         return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
     }
 
-    public static bool ClosestPointsOnTwoLines(
+    private bool IsPointInFront(Vector3 pos)
+    {
+        var toPos = pos - _raycastEmission.position;
+        return Vector3.Dot(_raycastEmission.forward, toPos) > 0f;
+    }
+
+    private bool ClosestPointsOnTwoLines(
         Vector3 line1pointA, Vector3 line1pointB, Vector3 line2pointA, Vector3 line2pointB,
         out Vector3 closestPointLine1, out Vector3 closestPointLine2)
     {
@@ -270,6 +272,21 @@ public class SizeRayScript : UdonSharpBehaviour
         }
         else
             return false;
+    }
+
+    private void TrySetTarget()
+    {
+        var aim = _raycastEmission.forward * _maxRange;
+
+        foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
+        {
+            if (CheckVirtualBounds(_raycastEmission.position, aim, player))
+            {
+                SetTarget(player);
+                return;
+            }
+        }
+        SetTarget(null);
     }
 
     private void SetTarget(VRCPlayerApi target)

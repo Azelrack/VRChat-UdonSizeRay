@@ -10,7 +10,7 @@ public class SizeRayTargetScript : UdonSharpBehaviour
     private const int REFRESH_MILLISEC = 100; // 10 times a second
     private double _lastSizeTick = 0;
     private VRCPlayerApi _currentRayUser = null;
-    private int _currentMode = 1;
+    private int _currentMode = 0;
     private int _currentPower = 0;
 
     private void FixedUpdate()
@@ -21,6 +21,7 @@ public class SizeRayTargetScript : UdonSharpBehaviour
         switch (_currentMode)
         {
             case 0: // Resize
+            case 1: // Exchange
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(currentHeight + currentHeight * GetPowerMultiplier());
             break;
         }

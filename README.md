@@ -3,4 +3,19 @@ Shrink/Grow/Size Steal ray with funny options !
 
 **I do not vibecode, this project is hand made.**
 
-You can try most of my systems by visiting [this world](https://vrchat.com/home/world/wrld_9948e85d-6a70-4449-9058-4839076c7f1f).
+# Project status
+This project is a Work In Progress, and absolutely not ready for use in your worlds.
+
+Current features might lock players in resize, cause client crash, etc
+
+**I am actively working on it and a first alpha release should be mid december!**
+
+# Interesting stuff
+## Target System
+Natively with Udon the only way to detect collision with player is by using their OnPlayerCollision/OnPlayerTrigger methods, that are based on the PlayerController capsule, a 1m tall object that doesn't scales with players.
+
+For a size ray this is a big issue, that would mean for targetting a 100m tall player, you would need to aim at a minuscule capsule somewhere at their feet. Plus, this Capsule is insensitive to RayCasts.
+
+This is why the Size Ray has its own implementation of a RayCast! It virtually calculates a box that goes from the players' head to their hips, draws a fake RayCast with maths to detect if we're "touching" this virtual collider.
+
+For players this means natural aim, they point the ray at someone, whatever their size, they are detected.
