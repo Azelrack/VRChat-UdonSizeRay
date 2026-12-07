@@ -31,16 +31,16 @@ public class SizeRayTargetScript : UdonSharpBehaviour
     {
         switch (_currentPower)
         {
-            case -5: return -0.5f;
-            case -4: return -0.2f;
-            case -3: return -0.1f;
-            case -2: return -0.05f;
-            case -1: return -0.01f;
-            case 1: return 0.01f; // 0.1%
-            case 2: return 0.05f;
-            case 3: return 0.1f;
-            case 4: return 0.22f;
-            case 5: return 0.5f;
+            case -5: return -0.05f;
+            case -4: return -0.02f;
+            case -3: return -0.01f;
+            case -2: return -0.005f;
+            case -1: return -0.001f;
+            case 1: return 0.001f; // 0.01%
+            case 2: return 0.005f;
+            case 3: return 0.01f;
+            case 4: return 0.02f;
+            case 5: return 0.05f;
             default: return 0f;
         }
     }
