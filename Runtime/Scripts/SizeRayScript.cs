@@ -7,6 +7,7 @@ using VRC.SDK3.Data;
 using VRC.SDKBase;
 using VRC.Udon;
 using VRC.Udon.Common;
+using VRC.Udon.Common.Interfaces;
 
 public class SizeRayScript : UdonSharpBehaviour
 {
@@ -14,10 +15,11 @@ public class SizeRayScript : UdonSharpBehaviour
     /// Defines a minimum for an input to be pressed without the script taking it in consideration.
     /// Nice to avoid accidental push, especially for people with stick drifts.
     /// </summary>
-    private readonly float INPUT_THRESHOLD = 0.5f;
+    private const float INPUT_THRESHOLD = 0.5f;
 
     private VRCPlayerApi _playerHolding;
     private VRCPlayerApi _currentTarget;
+    private bool _isRayActive = false;
 
     [Tooltip("Size we will consider as the default/base for all scaling features and calculations.")]
     [SerializeField] private float _referenceSize = 1.7f;
@@ -40,6 +42,7 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private TMP_Text _textMode;
     [SerializeField] private TMP_Text _textTarget;
     [SerializeField] private TMP_Text _textUser;
+    [SerializeField] private TMP_Text _powerText;
     [SerializeField] private AudioSource _audioSource;
     [SerializeField] private Transform _raycastEmission;
     [SerializeField] private SizeRayTargetScript _sizeRayTarget;
@@ -58,10 +61,12 @@ public class SizeRayScript : UdonSharpBehaviour
     {
         if (!LocalPlayerHolding)
             return;
-        if (Input.GetAxisRaw("Mouse ScrollWheel") > 0f)
-            ChangeMode(-1);
-        else if (Input.GetAxisRaw("Mouse ScrollWheel") < 0f)
-            ChangeMode(1);
+        if (Input.GetAxis("Mouse ScrollWheel") > 0f)
+            ChangePower(1);
+        else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
+            ChangePower(-1);
+        if (Input.GetKeyDown(KeyCode.M))
+            ChangeMode(_currentMode < 1 ? 1 : -1);
     }
 
     private void OnDrawGizmos()
@@ -82,14 +87,6 @@ public class SizeRayScript : UdonSharpBehaviour
 
     #region Udon Events
 
-    public override void InputMoveHorizontal(float value, UdonInputEventArgs args)
-    {
-        if (!LocalPlayerHolding)
-            return;
-        if (Networking.LocalPlayer.IsUserInVR() && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
-            ChangeMode(value < 0 ? -1 : 1);
-    }
-
     public override void InputMoveVertical(float value, UdonInputEventArgs args)
     {
         Debug.Log($"Move {args.handType}");
@@ -101,11 +98,20 @@ public class SizeRayScript : UdonSharpBehaviour
     {
         if (!LocalPlayerHolding)
             return;
+
         var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
         var leftHandValid =  args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
-
-        if (leftHandValid || rightHandValid)
+        if (!leftHandValid && !rightHandValid)
+            return;
+        if (value)
             FireRay();
+        else
+            StopRay();
+    }
+
+    public override void InputDrop(bool value, UdonInputEventArgs args)
+    {
+        base.InputDrop(value, args);
     }
 
     public override void OnPickup()
@@ -130,7 +136,30 @@ public class SizeRayScript : UdonSharpBehaviour
 
     private void FireRay()
     {
+        if (_isRayActive || _currentTarget == null)
+            return;
+        _sizeRayTarget.SendCustomNetworkEvent(
+            NetworkEventTarget.All,
+            nameof(_sizeRayTarget.ReceiveRay),
+            _currentMode,
+            _currentPower,
+            Networking.LocalPlayer.playerId,
+            _currentTarget.playerId
+        );
+        _isRayActive = true;
+    }
 
+    private void StopRay()
+    {
+        if (!_isRayActive || _currentTarget == null)
+            return;
+        _sizeRayTarget.SendCustomNetworkEvent(
+            NetworkEventTarget.All,
+            nameof(_sizeRayTarget.StopRay),
+            Networking.LocalPlayer.playerId,
+            _currentTarget.playerId
+        );
+        _isRayActive = false;
     }
 
     private void TrySetTarget()
@@ -226,6 +255,8 @@ public class SizeRayScript : UdonSharpBehaviour
         }
         else
         {
+            if (_isRayActive)
+                StopRay();
             _playerHolding = null;
             _textUser.text = "NO USER";
         }
@@ -233,7 +264,7 @@ public class SizeRayScript : UdonSharpBehaviour
 
     private void ChangeMode(int movement)
     {
-        _currentMode = Mathf.Clamp(movement + movement, 0, 1);
+        _currentMode = Mathf.Clamp(_currentMode + movement, 0, 1);
         _animator.SetInteger("SelectedMode", _currentMode);
         _audioSource.Play();
         switch (_currentMode)
@@ -249,9 +280,25 @@ public class SizeRayScript : UdonSharpBehaviour
 
     private void ChangePower(int movement)
     {
-        _currentPower = Mathf.Clamp(movement + movement, 0, 1);
-        _animator.SetInteger("SelectedPower", _currentPower);
+        _currentPower = Mathf.Clamp(_currentPower + movement, -5, 5);
+        _powerText.text = _currentPower.ToString();
         _audioSource.Play();
+    }
+
+    #endregion
+
+    #region Buttons
+
+    public void _PowerUp()
+    {
+        _currentPower = Mathf.Clamp(_currentPower + 1, 0, 5);
+        _isRayActive = false;
+    }
+
+    public void _PowerDown()
+    {
+        _currentPower = Mathf.Clamp(_currentPower - 1, 0, 5);
+        _isRayActive = false;
     }
 
     #endregion
