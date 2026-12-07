@@ -331,6 +331,11 @@ public class SizeRayScript : UdonSharpBehaviour
     private void ChangePower(int movement)
     {
         _currentPower = Mathf.Clamp(_currentPower + movement, -5, 5);
+        if (_currentPower == 0)
+        {
+            ChangePower(movement);
+            return;
+        }
         _powerText.text = _currentPower.ToString();
         _audioSource.Play();
     }
