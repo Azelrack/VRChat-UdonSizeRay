@@ -36,11 +36,14 @@ public class SizeRayScript : UdonSharpBehaviour
     [SerializeField] private int _currentMode = 0;
     [SerializeField] private int _currentPower;
 
+    #endregion
+
+    #region Dependencies
+
     [Header("--- Dependencies ---")]
-    [SerializeField] private VRCPickup _vrcPickup;
-    [SerializeField] private Animator _animator;
     [SerializeField] private TMP_Text _textMode;
     [SerializeField] private TMP_Text _textTarget;
+    [SerializeField] private TMP_Text _textTargetSize;
     [SerializeField] private TMP_Text _textUser;
     [SerializeField] private TMP_Text _powerText;
     [SerializeField] private AudioSource _audioSource;
@@ -125,6 +128,21 @@ public class SizeRayScript : UdonSharpBehaviour
         if (_playerHolding.isLocal)
             StopRay();
         SetHolder(null);
+    }
+
+    public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
+    {
+        if (player == _currentTarget)
+        {
+            var playerSize = player.GetAvatarEyeHeightAsMeters();
+            _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
+            if (_isRayActive && _currentMode == 2) // Size steal
+            {
+                var diff = prevEyeHeightAsMeters - playerSize;
+                var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
+                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
+            }
+        }
     }
 
     #endregion
@@ -234,7 +252,8 @@ public class SizeRayScript : UdonSharpBehaviour
             if (target != _currentTarget)
             {
                 _currentTarget = target;
-                _textTarget.text = $"TARGET: {target.displayName} - {target.GetAvatarEyeHeightAsMeters()}m";
+                _textTarget.text = target.displayName;
+                _textTargetSize.text = $"{target.GetAvatarEyeHeightAsMeters()}m";
             }
         }
         else
@@ -242,6 +261,7 @@ public class SizeRayScript : UdonSharpBehaviour
             StopRay();
             _currentTarget = null;
             _textTarget.text = "NO TARGET";
+            _textTargetSize.text = "";
         }
     }
 
