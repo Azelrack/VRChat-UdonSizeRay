@@ -5,7 +5,7 @@ using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
 using VRC.Udon;
 
-public class SizeRayTargetScript : UdonSharpBehaviour
+public class SizeRayTargetScript : SizeUdonSharpBehavior
 {
     private const int REFRESH_MILLISEC = 100; // 10 times a second
     private double _lastSizeTick = 0;
@@ -56,12 +56,15 @@ public class SizeRayTargetScript : UdonSharpBehaviour
     [NetworkCallable]
     public void ReceiveRay(int mode, int power, int rayUserID, int targetID)
     {
-        if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId != rayUserID)
+        if (targetID != Networking.LocalPlayer.playerId)
+            return;
+        if (_currentRayUser != null && _currentRayUser.playerId != rayUserID)
             StopRay(_currentRayUser.playerId, targetID);
         _currentRayUser = VRCPlayerApi.GetPlayerById(rayUserID);
         _currentMode = mode;
         _currentPower = power;
         Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
+        TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
     }
 
     [NetworkCallable]
@@ -69,6 +72,7 @@ public class SizeRayTargetScript : UdonSharpBehaviour
     {
         if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == rayUserID)
         {
+            TryPublishDebug($"Received stop ray from #{rayUserID} {_currentRayUser.displayName}");
             _currentRayUser = null;
             Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }

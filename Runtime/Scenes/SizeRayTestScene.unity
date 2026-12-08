@@ -1343,6 +1343,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 174997234182533714, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
+      propertyPath: _extraLogs
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 174997234182533714, guid: 23de8ce7274018e42ae42af564b283ea,
+        type: 3}
       propertyPath: serializationData.Prefab
       value: 
       objectReference: {fileID: 174997234182533714, guid: 23de8ce7274018e42ae42af564b283ea,
@@ -1350,6 +1355,11 @@ PrefabInstance:
     - target: {fileID: 821932748766653012, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2517453243641927925, guid: 23de8ce7274018e42ae42af564b283ea,
+        type: 3}
+      propertyPath: _extraLogs
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2517453243641927925, guid: 23de8ce7274018e42ae42af564b283ea,

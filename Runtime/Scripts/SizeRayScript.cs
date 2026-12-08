@@ -32,8 +32,8 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     #region Fields
 
-    private VRCPlayerApi _playerHolding;
-    private VRCPlayerApi _currentTarget;
+    private VRCPlayerApi _holder;
+    private VRCPlayerApi _target;
     private bool _isRayActive = false;
     private SkinnedMeshRenderer _skinnedMeshRenderer = null;
     private VRCPickup _vrcPickup;
@@ -77,7 +77,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     #endregion
 
-    private bool LocalPlayerHolding => _playerHolding != null && _playerHolding.isLocal;
+    private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
 
     #region Unity Messages
 
@@ -93,7 +93,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     private void FixedUpdate()
     {
-        if (_playerHolding != null)
+        if (_holder != null)
             TrySetTarget();
     }
 
@@ -137,6 +137,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
         var leftHandValid =  args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
         if (!leftHandValid && !rightHandValid)
             return;
+
         if (value)
             FireRay();
         else
@@ -145,7 +146,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     public override void InputDrop(bool value, UdonInputEventArgs args)
     {
-        base.InputDrop(value, args);
+        StopRay();
     }
 
     public override void OnPickup()
@@ -166,20 +167,21 @@ public class SizeRayScript : SizeUdonSharpBehavior
     public override void OnDrop()
     {
         _uiObject.SetActive(false);
-        if (_playerHolding.isLocal)
+        if (_holder.isLocal)
             StopRay();
         SetHolder(null);
     }
 
     public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
     {
-        if (player == _currentTarget)
+        if (player == _target)
         {
             var playerSize = player.GetAvatarEyeHeightAsMeters();
             _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
             if (_isRayActive && _currentMode == 2) // Size steal
             {
                 var diff = prevEyeHeightAsMeters - playerSize;
+                TryPublishDebug($"Size Transfered back {diff}");
                 var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
             }
@@ -197,28 +199,30 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     private void FireRay()
     {
-        if (_isRayActive || _currentTarget == null)
+        if (_isRayActive || _target == null)
             return;
+        TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
         _sizeRayTarget.SendCustomNetworkEvent(
             NetworkEventTarget.All,
             nameof(_sizeRayTarget.ReceiveRay),
             _currentMode,
             _currentPower,
-            Networking.LocalPlayer.playerId,
-            _currentTarget.playerId
+            _holder.playerId,
+            _target.playerId
         );
         _isRayActive = true;
     }
 
     private void StopRay()
     {
-        if (!_isRayActive || _currentTarget == null)
+        if (!_isRayActive || _target == null)
             return;
+        TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
         _sizeRayTarget.SendCustomNetworkEvent(
             NetworkEventTarget.All,
             nameof(_sizeRayTarget.StopRay),
-            Networking.LocalPlayer.playerId,
-            _currentTarget.playerId
+            _holder.playerId,
+            _target.playerId
         );
         _isRayActive = false;
     }
@@ -296,26 +300,29 @@ public class SizeRayScript : SizeUdonSharpBehavior
                 return;
             }
         }
-        SetTarget(null);
+        if (_target != null)
+            SetTarget(null);
     }
 
     private void SetTarget(VRCPlayerApi target)
     {
         if (Utilities.IsValid(target))
         {
-            if (target != _currentTarget)
+            if (target != _target)
             {
-                _currentTarget = target;
+                _target = target;
                 _textTarget.text = target.displayName;
                 _textTargetSize.text = $"{target.GetAvatarEyeHeightAsMeters()}m";
+                TryPublishDebug($"Target set to {target.playerId}");
             }
         }
         else
         {
             StopRay();
-            _currentTarget = null;
+            _target = null;
             _textTarget.text = "NO TARGET";
             _textTargetSize.text = "";
+            TryPublishDebug($"Target removed");
         }
     }
 
@@ -323,10 +330,10 @@ public class SizeRayScript : SizeUdonSharpBehavior
     {
         if (Utilities.IsValid(newHolder))
         {
-            if (_playerHolding == null || _playerHolding == newHolder)
+            if (_holder == null || _holder == newHolder)
             {
                 Networking.SetOwner(newHolder, gameObject);
-                _playerHolding = newHolder;
+                _holder = newHolder;
                 _textUser.text = $"USER: {newHolder.displayName}";
             }
         }
@@ -334,7 +341,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
         {
             if (_isRayActive)
                 StopRay();
-            _playerHolding = null;
+            _holder = null;
             _textUser.text = "NO USER";
         }
     }
