@@ -72,6 +72,8 @@ public class SizeRayScript : SizeUdonSharpBehavior
     [SerializeField] private AudioSource _audioSource;
     [SerializeField] private Transform _raycastEmission;
     [SerializeField] private SizeRayTargetScript _sizeRayTarget;
+    [SerializeField] private Camera _scannerCamera;
+    [SerializeField] private Shader _redShader;
 
     #endregion
 
@@ -86,6 +88,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
         _animator = GetComponent<Animator>();
         _animator.SetInteger("SelectedMode", _currentMode);
         _uiObject.SetActive(false);
+        _scannerCamera.SetReplacementShader(_redShader, "");
     }
 
     private void FixedUpdate()
