@@ -176,7 +176,7 @@ public class SizeRayScript : SizeUdonSharpBehavior
         {
             var playerSize = player.GetAvatarEyeHeightAsMeters();
             _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
-            if (_isRayActive && _currentMode == 2) // Size steal
+            if (_isRayActive && _currentMode == 1) // Size steal
             {
                 var diff = prevEyeHeightAsMeters - playerSize;
                 TryPublishDebug($"Size Transfered back {diff}");
