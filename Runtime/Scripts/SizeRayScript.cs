@@ -35,7 +35,6 @@ public class SizeRayScript : SizeUdonSharpBehavior
     private VRCPlayerApi _holder;
     private VRCPlayerApi _target;
     private bool _isRayActive = false;
-    private SkinnedMeshRenderer _skinnedMeshRenderer = null;
     private VRCPickup _vrcPickup;
     private Animator _animator;
 
@@ -83,7 +82,6 @@ public class SizeRayScript : SizeUdonSharpBehavior
 
     private void Start()
     {
-        _skinnedMeshRenderer = GetComponent<SkinnedMeshRenderer>();
         _vrcPickup = GetComponent<VRCPickup>();
         _animator = GetComponent<Animator>();
         _animator.SetInteger("SelectedMode", _currentMode);
@@ -237,16 +235,19 @@ public class SizeRayScript : SizeUdonSharpBehavior
     private bool CheckVirtualBounds(Vector3 detectionA, Vector3 detectionB, VRCPlayerApi player)
     {
         var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
-        var playerHipsPos = player.GetBonePosition(HumanBodyBones.Hips);
+        var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
+        var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
+        var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
+
         var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
         // First test if potential target is in front of the ray
-        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(playerHipsPos))
+        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(betweenFeet))
             return false;
 
         // Then test if our fake RayCast comes close to the player segment collider
         var closestPoint = ClosestPointsOnTwoLines(
-            detectionA, detectionB, playerHeadPos, playerHipsPos,
+            detectionA, detectionB, playerHeadPos, betweenFeet,
             out Vector3 a, out Vector3 b
         );
         var distance = Vector3.Distance(a, b);
