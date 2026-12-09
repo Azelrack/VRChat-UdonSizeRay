@@ -9,7 +9,6 @@ using VRC.Udon;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
 
-[RequireComponent(typeof(SkinnedMeshRenderer))]
 [RequireComponent(typeof(VRCPickup))]
 [RequireComponent(typeof(Animator))]
 public class SizeRayScript : SizeUdonSharpBehavior
@@ -297,7 +296,8 @@ public class SizeRayScript : SizeUdonSharpBehavior
         {
             if (CheckVirtualBounds(_raycastEmission.position, aim, player))
             {
-                SetTarget(player);
+                if (player != _target)
+                    SetTarget(player);
                 return;
             }
         }
