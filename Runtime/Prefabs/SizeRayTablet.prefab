@@ -1615,7 +1615,7 @@ MonoBehaviour:
     PrefabModifications: []
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 8452024256201481186}
-  _extraLogs: 0
+  _debugLogs: 0
   _referenceSize: 1.7
 --- !u!114 &8452024256201481186
 MonoBehaviour:
@@ -3196,10 +3196,12 @@ MonoBehaviour:
     PrefabModifications: []
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 4106716471301984446}
-  _extraLogs: 1
+  _debugLogs: 0
   _referenceSize: 1.7
   _adaptiveSize: 0
-  _maxRange: 1000
+  _detectorBlockingLayers:
+    serializedVersion: 2
+    m_Bits: 2049
   _debugMode: 1
   _currentMode: 0
   _currentPower: 1
@@ -3216,11 +3218,6 @@ MonoBehaviour:
   _sizeRayTarget: {fileID: 2517453243641927925}
   _scannerCamera: {fileID: 5590046910821015464}
   _redShader: {fileID: 4800000, guid: 1efdc0bac64881c43a9497f4ec70684a, type: 3}
-  _detectorBlockingLayers:
-    serializedVersion: 2
-    m_Bits: 2049
-  _currentDistance: 0
-  _isPointInFront: 0
 --- !u!114 &4106716471301984446
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -21,3 +21,8 @@ This is why the Size Ray has its own implementation of a RayCast! It virtually c
 For players this means natural aim, they point the ray at someone, whatever their size, they are detected, even FBT users in awkward positions.
 
 <img width="422" height="428" alt="collider" src="https://github.com/user-attachments/assets/69f47881-7d10-41d5-b8ee-28ce2c72a948" />
+
+# Debug
+As only the local player can move himself, the pickup system relies on network events, **you cannot properly test it in the editor**, even with VRC's ClientSim.
+
+That means testing it will require using the Build & Test/Reload and VRC Quick launcher to have clients with their own local context.

@@ -12,7 +12,6 @@ using VRC.Udon.Common.Interfaces;
 
 namespace Azelrack.SizeRay
 {
-
     [RequireComponent(typeof(VRCPickup))]
     [RequireComponent(typeof(Animator))]
     public class SizeRayScript : SizeUdonSharpBehaviour
@@ -40,12 +39,20 @@ namespace Azelrack.SizeRay
 
         #region Fields
 
+        // Auto set dependencies.
+        private VRCPickup _vrcPickup;
+        private Animator _animator;
+
+        // Ray usage
         private VRCPlayerApi _holder;
         private VRCPlayerApi _target;
         private bool _isRayActive = false;
-        private VRCPickup _vrcPickup;
-        private Animator _animator;
         private double _lastTargetRefreshTick = 0;
+
+        // Size display estimation
+        private double _lastSizeTickDisplay = 0;
+        private float _estimatedSize = 0f;
+        private float _rayStopped = 0f;
 
         #endregion
 
@@ -98,7 +105,6 @@ namespace Azelrack.SizeRay
             _animator.SetInteger("SelectedMode", _currentMode);
             _uiObject.SetActive(false);
             _scannerCamera.SetReplacementShader(_redShader, "");
-            _lastTargetRefreshTick = Time.time;
         }
 
         private void FixedUpdate()
@@ -120,6 +126,16 @@ namespace Azelrack.SizeRay
                 ChangePower(-1);
             if (Input.GetKeyDown(KeyCode.M))
                 ChangeMode(_currentMode < 1 ? 1 : -1);
+
+            // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
+            if (_target != null
+                && (_isRayActive || Time.time - _rayStopped < 0.5f) // Keep estimate running for 0.5 sec to anticipate latency.
+                && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.REFRESH_SEC
+                && _sizeRayTarget.TryGetNewSize(_currentMode, _currentPower, _estimatedSize, out float newSize))
+            {
+                SetTargetSize(newSize);
+                _lastSizeTickDisplay = Time.time;
+            }
         }
 
         private void OnDrawGizmos()
@@ -204,7 +220,7 @@ namespace Azelrack.SizeRay
             if (player == _target)
             {
                 var playerSize = player.GetAvatarEyeHeightAsMeters();
-                _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
+                SetTargetSize(playerSize);
                 if (_isRayActive && _currentMode == 1) // Size steal
                 {
                     var diff = prevEyeHeightAsMeters - playerSize;
@@ -233,6 +249,7 @@ namespace Azelrack.SizeRay
                 _target.playerId
             );
             _isRayActive = true;
+            _lastSizeTickDisplay = Time.time + 0.5f;
         }
 
         private void StopRay()
@@ -247,6 +264,7 @@ namespace Azelrack.SizeRay
                 _target.playerId
             );
             _isRayActive = false;
+            _rayStopped = Time.time;
         }
 
         /// <summary>
@@ -389,7 +407,7 @@ namespace Azelrack.SizeRay
                 {
                     _target = target;
                     _textTarget.text = target.displayName;
-                    _textTargetSize.text = $"{target.GetAvatarEyeHeightAsMeters()}m";
+                    SetTargetSize(target.GetAvatarEyeHeightAsMeters());
                     TryPublishDebug($"Target set to {target.playerId}");
                 }
             }
@@ -401,6 +419,12 @@ namespace Azelrack.SizeRay
                 _textTargetSize.text = "";
                 TryPublishDebug($"Target removed");
             }
+        }
+
+        private void SetTargetSize(float size)
+        {
+            _textTargetSize.text = $"{size:F2}m";
+            _estimatedSize = size;
         }
 
         private void SetHolder(VRCPlayerApi newHolder)

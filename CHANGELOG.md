@@ -1,3 +1,7 @@
 # Next Release
 ## New
-- Size ray model
+- Size Ray model.
+- Detect when Size Ray is aimed at a player, even if they're gigantic.
+- Shrink or Grow a target.
+- See target size changing live.
+- Anticipate size change latency (it's not perfect, but helps).

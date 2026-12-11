@@ -1,5 +1,4 @@
-﻿
-using Azelrack.CommonTools;
+﻿using Azelrack.CommonTools;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.UdonNetworkCalling;
@@ -10,30 +9,24 @@ namespace Azelrack.SizeRay
 {
     public class SizeRayTargetScript : SizeUdonSharpBehaviour
     {
-        private const int REFRESH_MILLISEC = 100; // 10 times a second
+        public const float REFRESH_SEC = 0.1f; // 10 times a second
         private double _lastSizeTick = 0;
         private VRCPlayerApi _currentRayUser = null;
         private int _currentMode = 0;
         private int _currentPower = 0;
 
-        private void FixedUpdate()
+        private void Update()
         {
-            if (_currentRayUser == null || Time.time - _lastSizeTick > REFRESH_MILLISEC)
+            if (_currentRayUser == null || Time.time - _lastSizeTick < REFRESH_SEC)
                 return;
-            var currentHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
-            switch (_currentMode)
-            {
-                case 0: // Resize
-                case 1: // Exchange
-                    Networking.LocalPlayer.SetAvatarEyeHeightByMeters(currentHeight + currentHeight * GetPowerMultiplier());
-                break;
-            }
+            if (TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
+                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
             _lastSizeTick = Time.time;
         }
 
-        private float GetPowerMultiplier()
+        private float GetPowerMultiplier(int currentPower)
         {
-            switch (_currentPower)
+            switch (currentPower)
             {
                 case -5: return -0.05f;
                 case -4: return -0.02f;
@@ -47,6 +40,19 @@ namespace Azelrack.SizeRay
                 case 5: return 0.05f;
                 default: return 0f;
             }
+        }
+
+        public bool TryGetNewSize(int currentMode, int currentPower, float currentHeight, out float newSize)
+        {
+            newSize = currentHeight;
+            switch (currentMode)
+            {
+                case 0: // Resize
+                case 1: // Exchange
+                    newSize = currentHeight + currentHeight * GetPowerMultiplier(currentPower);
+                break;
+            }
+            return newSize != currentHeight;
         }
 
         public override void OnPlayerLeft(VRCPlayerApi player)
