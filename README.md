@@ -19,3 +19,5 @@ For a size ray this is a big issue, that would mean for targetting a 100m tall p
 This is why the Size Ray has its own implementation of a RayCast! It virtually calculates a box that goes from the players' head to between their feet, draws a fake RayCast with maths to detect if we're "touching" this virtual collider.
 
 For players this means natural aim, they point the ray at someone, whatever their size, they are detected, even FBT users in awkward positions.
+
+<img width="422" height="428" alt="collider" src="https://github.com/user-attachments/assets/69f47881-7d10-41d5-b8ee-28ce2c72a948" />
