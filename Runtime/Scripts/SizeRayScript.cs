@@ -47,6 +47,7 @@ public class SizeRayScript : SizeUdonSharpBehaviour
 
     [Tooltip("Maximum range the device can reach.")]
     [SerializeField] private float _maxRange = 1000;
+    [SerializeField] private LayerMask _detectorBlockingLayers;
 
     [Header("--- Debug ---")]
     [Tooltip("Draws in editor raycast gizmos, and writes extra logs.")]
@@ -145,7 +146,7 @@ public class SizeRayScript : SizeUdonSharpBehaviour
             return;
 
         var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
-        var leftHandValid =  args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
+        var leftHandValid = args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
         if (!leftHandValid && !rightHandValid)
             return;
 
@@ -202,11 +203,6 @@ public class SizeRayScript : SizeUdonSharpBehaviour
     #endregion
 
     #region Methods
-
-    /// <summary>
-    /// currentSize divided by <see cref="_referenceSize"/>.
-    /// </summary>
-    public float GetSizeRatio(float currentSize) => currentSize / _referenceSize;
 
     private void FireRay()
     {
@@ -267,22 +263,30 @@ public class SizeRayScript : SizeUdonSharpBehaviour
     /// I had to do this fake collider system because of the VRChat SDK only being capable of detecting the player controller capsule,
     /// and that think doesn't scale: a 100m tall player has a ridiculously small 1m capsule at his feet.
     /// </remarks>
-    private bool CheckVirtualBounds(Vector3 detectionA, Vector3 detectionB, VRCPlayerApi player)
+    private bool CheckVirtualBounds(Vector3 detectorA, Vector3 detectorB, VRCPlayerApi player)
     {
-        var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
+        // Using tracker position instead of bone, in case avatar doesn't has a propper head bone
+        var playerHeadPos = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
         var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
         var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
-        var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
-
+        var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
         var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
+        // In case avatar doesn't has feet bones, fallback to PlayerController capsule pos.
+        if (secondPos == Vector3.zero)
+        {
+            TryPublishDebug("Could not detect player feet position, falling back to PlayerController capsule pos.");
+            secondPos = player.GetPosition();
+        }
+
+        _isPointInFront = IsPointInFront(playerHeadPos) || IsPointInFront(secondPos);
         // First test if potential target is in front of the ray
-        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(betweenFeet))
+        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(secondPos))
             return false;
 
         // Then test if our fake RayCast comes close to the player segment collider
         var closestPoint = ClosestPointsOnTwoLines(
-            detectionA, detectionB, playerHeadPos, betweenFeet,
+            detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
             out Vector3 a, out Vector3 b
         );
         var distance = Vector3.Distance(a, b);
@@ -290,43 +294,39 @@ public class SizeRayScript : SizeUdonSharpBehaviour
         return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
     }
 
-    private bool IsPointInFront(Vector3 pos)
-    {
-        var toPos = pos - _raycastEmission.position;
-        return Vector3.Dot(_raycastEmission.forward, toPos) > 0f;
-    }
-
-    private bool ClosestPointsOnTwoLines(
-        Vector3 line1pointA, Vector3 line1pointB, Vector3 line2pointA, Vector3 line2pointB,
+        private bool ClosestPointsOnTwoLines(
+        Vector3 line1point, Vector3 line1Direction, Vector3 line2point, Vector3 line2Direction,
         out Vector3 closestPointLine1, out Vector3 closestPointLine2)
     {
         closestPointLine1 = Vector3.zero;
         closestPointLine2 = Vector3.zero;
 
-        float a = Vector3.Dot(line1pointB, line1pointB);
-        float b = Vector3.Dot(line1pointB, line2pointB);
-        float e = Vector3.Dot(line2pointB, line2pointB);
-        float d = a*e - b*b;
+        float a = Vector3.Dot(line1Direction, line1Direction);
+        float b = Vector3.Dot(line1Direction, line2Direction);
+        float e = Vector3.Dot(line2Direction, line2Direction);
+        float d = a * e - b * b;
 
         if (d != 0.0f) // Lines are not parallel
         {
-            Vector3 r = line1pointA - line2pointA;
-            float c = Vector3.Dot(line1pointB, r);
-            float f = Vector3.Dot(line2pointB, r);
-            float s = (b*f - c*e) / d;
-            float t = (a*f - c*b) / d;
+            Vector3 r = line1point - line2point;
+            float c = Vector3.Dot(line1Direction, r);
+            float f = Vector3.Dot(line2Direction, r);
+            float s = (b * f - c * e) / d;
+            float t = (a * f - c * b) / d;
 
-            closestPointLine1 = line1pointA + line1pointB * s;
-            closestPointLine2 = line2pointA + line2pointB * t;
+            closestPointLine1 = line1point + line1Direction * s;
+            closestPointLine2 = line2point + line2Direction * t;
             return true;
         }
         else
             return false;
     }
 
+    [SerializeField] private bool _isPointInFront = false;
+
     private void TrySetTarget()
     {
-        var aim = _raycastEmission.forward * _maxRange;
+        var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
 
         foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
         {
