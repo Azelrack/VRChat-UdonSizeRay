@@ -1,5 +1,6 @@
 using System;
 using Azelrack.CommonTools;
+using Azelrack.SizeRay;
 using TMPro;
 using UdonSharp;
 using UnityEngine;
@@ -10,422 +11,426 @@ using VRC.Udon;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
 
-[RequireComponent(typeof(VRCPickup))]
-[RequireComponent(typeof(Animator))]
-public class SizeRayScript : SizeUdonSharpBehaviour
+namespace Azelrack.SizeRay
 {
-    #region Constants
 
-    /// <summary>
-    /// Defines a minimum for an input to be pressed without the script taking it in consideration.
-    /// Nice to avoid accidental push, especially for people with stick drifts.
-    /// </summary>
-    private const float INPUT_THRESHOLD = 0.5f;
-
-    /// <summary>
-    /// Limits target scan refresh rate, to have a bit of mercy for potato computers.
-    /// Whatever you do to this value, the maximum will be limited to 50 times a second by <see cref="FixedUpdate"/>.
-    /// </summary>
-    private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
-
-    #endregion
-
-    #region Fields
-
-    private VRCPlayerApi _holder;
-    private VRCPlayerApi _target;
-    private bool _isRayActive = false;
-    private VRCPickup _vrcPickup;
-    private Animator _animator;
-
-    #endregion
-
-    #region Customizable Settings
-
-    [Tooltip("Adapts the Ray's size to the player's.")]
-    [SerializeField] private bool _adaptiveSize;
-
-    [Tooltip("Maximum range the device can reach.")]
-    [SerializeField] private float _maxRange = 1000;
-    [SerializeField] private LayerMask _detectorBlockingLayers;
-
-    [Header("--- Debug ---")]
-    [Tooltip("Draws in editor raycast gizmos, and writes extra logs.")]
-    [SerializeField] private bool _debugMode = false;
-    [SerializeField] private int _currentMode = 0;
-    [SerializeField] private int _currentPower;
-
-    [SerializeField] private Transform _leftHandScreenAnchor;
-    [SerializeField] private Transform _rightHandScreenAnchor;
-    [SerializeField] private GameObject _uiObject;
-
-    #endregion
-
-    #region Dependencies
-
-    [Header("--- Dependencies ---")]
-    [SerializeField] private TMP_Text _textMode;
-    [SerializeField] private TMP_Text _textTarget;
-    [SerializeField] private TMP_Text _textTargetSize;
-    [SerializeField] private TMP_Text _textUser;
-    [SerializeField] private TMP_Text _powerText;
-    [SerializeField] private AudioSource _audioSource;
-    [SerializeField] private Transform _raycastEmission;
-    [SerializeField] private SizeRayTargetScript _sizeRayTarget;
-    [SerializeField] private Camera _scannerCamera;
-    [SerializeField] private Shader _redShader;
-
-    #endregion
-
-    private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
-
-    #region Unity Messages
-
-    private void Start()
+    [RequireComponent(typeof(VRCPickup))]
+    [RequireComponent(typeof(Animator))]
+    public class SizeRayScript : SizeUdonSharpBehaviour
     {
-        _vrcPickup = GetComponent<VRCPickup>();
-        _animator = GetComponent<Animator>();
-        _animator.SetInteger("SelectedMode", _currentMode);
-        _uiObject.SetActive(false);
-        _scannerCamera.SetReplacementShader(_redShader, "");
-    }
+        #region Constants
 
-    private void FixedUpdate()
-    {
-        if (_holder != null)
-            TrySetTarget();
-    }
+        /// <summary>
+        /// Defines a minimum for an input to be pressed without the script taking it in consideration.
+        /// Nice to avoid accidental push, especially for people with stick drifts.
+        /// </summary>
+        private const float INPUT_THRESHOLD = 0.5f;
 
-    private void Update()
-    {
-        if (!LocalPlayerHolding)
-            return;
-        if (Input.GetAxis("Mouse ScrollWheel") > 0f)
-            ChangePower(1);
-        else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
-            ChangePower(-1);
-        if (Input.GetKeyDown(KeyCode.M))
-            ChangeMode(_currentMode < 1 ? 1 : -1);
-    }
+        /// <summary>
+        /// Limits target scan refresh rate, to have a bit of mercy for potato computers.
+        /// Whatever you do to this value, the maximum will be limited to 50 times a second by <see cref="FixedUpdate"/>.
+        /// </summary>
+        private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
 
-    private void OnDrawGizmos()
-    {
-        if (!_debugMode)
-            return;
-        Gizmos.color = Color.red;
+        #endregion
 
-        var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
-        Gizmos.DrawLine(_raycastEmission.position, aim);
+        #region Fields
 
-        Gizmos.color = Color.magenta;
-        // Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 100f);
-        foreach (var player in VRCPlayerApi.GetPlayers())
+        private VRCPlayerApi _holder;
+        private VRCPlayerApi _target;
+        private bool _isRayActive = false;
+        private VRCPickup _vrcPickup;
+        private Animator _animator;
+
+        #endregion
+
+        #region Customizable Settings
+
+        [Tooltip("Adapts the Ray's size to the player's.")]
+        [SerializeField] private bool _adaptiveSize;
+
+        [Tooltip("Maximum range the device can reach.")]
+        [SerializeField] private float _maxRange = 1000;
+        [SerializeField] private LayerMask _detectorBlockingLayers;
+
+        [Header("--- Debug ---")]
+        [Tooltip("Draws in editor raycast gizmos, and writes extra logs.")]
+        [SerializeField] private bool _debugMode = false;
+        [SerializeField] private int _currentMode = 0;
+        [SerializeField] private int _currentPower;
+
+        [SerializeField] private Transform _leftHandScreenAnchor;
+        [SerializeField] private Transform _rightHandScreenAnchor;
+        [SerializeField] private GameObject _uiObject;
+
+        #endregion
+
+        #region Dependencies
+
+        [Header("--- Dependencies ---")]
+        [SerializeField] private TMP_Text _textMode;
+        [SerializeField] private TMP_Text _textTarget;
+        [SerializeField] private TMP_Text _textTargetSize;
+        [SerializeField] private TMP_Text _textUser;
+        [SerializeField] private TMP_Text _powerText;
+        [SerializeField] private AudioSource _audioSource;
+        [SerializeField] private Transform _raycastEmission;
+        [SerializeField] private SizeRayTargetScript _sizeRayTarget;
+        [SerializeField] private Camera _scannerCamera;
+        [SerializeField] private Shader _redShader;
+
+        #endregion
+
+        private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
+
+        #region Unity Messages
+
+        private void Start()
         {
-            var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
-            var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
-            var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
-            var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
-            Gizmos.DrawLine(playerHeadPos, betweenFeet);
+            _vrcPickup = GetComponent<VRCPickup>();
+            _animator = GetComponent<Animator>();
+            _animator.SetInteger("SelectedMode", _currentMode);
+            _uiObject.SetActive(false);
+            _scannerCamera.SetReplacementShader(_redShader, "");
         }
-        Gizmos.color = Color.white;
-    }
 
-    #endregion
-
-    #region Udon Events
-
-    public override void InputMoveVertical(float value, UdonInputEventArgs args)
-    {
-        if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
-            ChangePower(value < 0 ? -1 : 1);
-    }
-
-    public override void InputUse(bool value, UdonInputEventArgs args)
-    {
-        if (!LocalPlayerHolding)
-            return;
-
-        var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
-        var leftHandValid = args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
-        if (!leftHandValid && !rightHandValid)
-            return;
-
-        if (value)
-            FireRay();
-        else
-            StopRay();
-    }
-
-    public override void InputDrop(bool value, UdonInputEventArgs args)
-    {
-        StopRay();
-    }
-
-    public override void OnPickup()
-    {
-        _uiObject.SetActive(true);
-        if (!Utilities.IsValid(_vrcPickup.currentPlayer))
-            return;
-        if (_vrcPickup.currentPlayer.isLocal)
-            SetHolder(_vrcPickup.currentPlayer);
-
-        // Auto adjust to left/right handed players
-        if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Left)
-            _uiObject.transform.position = _leftHandScreenAnchor.position;
-        if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Right)
-            _uiObject.transform.position = _rightHandScreenAnchor.position;
-    }
-
-    public override void OnDrop()
-    {
-        _uiObject.SetActive(false);
-        if (_holder.isLocal)
-            StopRay();
-        SetHolder(null);
-    }
-
-    public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
-    {
-        if (player == _target)
+        private void FixedUpdate()
         {
-            var playerSize = player.GetAvatarEyeHeightAsMeters();
-            _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
-            if (_isRayActive && _currentMode == 1) // Size steal
+            if (_holder != null)
+                TrySetTarget();
+        }
+
+        private void Update()
+        {
+            if (!LocalPlayerHolding)
+                return;
+            if (Input.GetAxis("Mouse ScrollWheel") > 0f)
+                ChangePower(1);
+            else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
+                ChangePower(-1);
+            if (Input.GetKeyDown(KeyCode.M))
+                ChangeMode(_currentMode < 1 ? 1 : -1);
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (!_debugMode)
+                return;
+            Gizmos.color = Color.red;
+
+            var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
+            Gizmos.DrawLine(_raycastEmission.position, aim);
+
+            Gizmos.color = Color.magenta;
+            // Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 100f);
+            foreach (var player in VRCPlayerApi.GetPlayers())
             {
-                var diff = prevEyeHeightAsMeters - playerSize;
-                TryPublishDebug($"Size Transfered back {diff}");
-                var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
-                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
+                var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
+                var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
+                var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
+                var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
+                Gizmos.DrawLine(playerHeadPos, betweenFeet);
+            }
+            Gizmos.color = Color.white;
+        }
+
+        #endregion
+
+        #region Udon Events
+
+        public override void InputMoveVertical(float value, UdonInputEventArgs args)
+        {
+            if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
+                ChangePower(value < 0 ? -1 : 1);
+        }
+
+        public override void InputUse(bool value, UdonInputEventArgs args)
+        {
+            if (!LocalPlayerHolding)
+                return;
+
+            var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
+            var leftHandValid = args.handType == HandType.LEFT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left;
+            if (!leftHandValid && !rightHandValid)
+                return;
+
+            if (value)
+                FireRay();
+            else
+                StopRay();
+        }
+
+        public override void InputDrop(bool value, UdonInputEventArgs args)
+        {
+            StopRay();
+        }
+
+        public override void OnPickup()
+        {
+            _uiObject.SetActive(true);
+            if (!Utilities.IsValid(_vrcPickup.currentPlayer))
+                return;
+            if (_vrcPickup.currentPlayer.isLocal)
+                SetHolder(_vrcPickup.currentPlayer);
+
+            // Auto adjust to left/right handed players
+            if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Left)
+                _uiObject.transform.position = _leftHandScreenAnchor.position;
+            if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Right)
+                _uiObject.transform.position = _rightHandScreenAnchor.position;
+        }
+
+        public override void OnDrop()
+        {
+            _uiObject.SetActive(false);
+            if (_holder.isLocal)
+                StopRay();
+            SetHolder(null);
+        }
+
+        public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
+        {
+            if (player == _target)
+            {
+                var playerSize = player.GetAvatarEyeHeightAsMeters();
+                _textTargetSize.text = $"{player.GetAvatarEyeHeightAsMeters()}m";
+                if (_isRayActive && _currentMode == 1) // Size steal
+                {
+                    var diff = prevEyeHeightAsMeters - playerSize;
+                    TryPublishDebug($"Size Transfered back {diff}");
+                    var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
+                    Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
+                }
             }
         }
-    }
 
-    #endregion
+        #endregion
 
-    #region Methods
+        #region Methods
 
-    private void FireRay()
-    {
-        if (_isRayActive || _target == null)
-            return;
-        TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
-        _sizeRayTarget.SendCustomNetworkEvent(
-            NetworkEventTarget.All,
-            nameof(_sizeRayTarget.ReceiveRay),
-            _currentMode,
-            _currentPower,
-            _holder.playerId,
-            _target.playerId
-        );
-        _isRayActive = true;
-    }
-
-    private void StopRay()
-    {
-        if (!_isRayActive || _target == null)
-            return;
-        TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
-        _sizeRayTarget.SendCustomNetworkEvent(
-            NetworkEventTarget.All,
-            nameof(_sizeRayTarget.StopRay),
-            _holder.playerId,
-            _target.playerId
-        );
-        _isRayActive = false;
-    }
-
-    private bool IsPointInFront(Vector3 pos)
-    {
-        if (pos == Vector3.zero)
-            return false;
-
-        var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
-
-        // Checks if the point is on front of the camera fov and visible withing its bounds
-        if (viewPortPos.z < 0 || !IsInBounds(viewPortPos.y) || !IsInBounds(viewPortPos.x))
-            return false;
-
-        var directionBetween = pos - _scannerCamera.transform.position;
-        var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
-
-        if (Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers) && hit.distance < distance - 0.05f)
-            return false;
-
-        return true;
-    }
-
-    private bool IsInBounds(float value) => value > 0 && value < 1;
-
-    /// <summary>
-    /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
-    /// </summary>
-    /// <remarks>
-    /// I had to do this fake collider system because of the VRChat SDK only being capable of detecting the player controller capsule,
-    /// and that think doesn't scale: a 100m tall player has a ridiculously small 1m capsule at his feet.
-    /// </remarks>
-    private bool CheckVirtualBounds(Vector3 detectorA, Vector3 detectorB, VRCPlayerApi player)
-    {
-        // Using tracker position instead of bone, in case avatar doesn't has a propper head bone
-        var playerHeadPos = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
-        var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
-        var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
-        var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
-        var playerHeight = player.GetAvatarEyeHeightAsMeters();
-
-        // In case avatar doesn't has feet bones, fallback to PlayerController capsule pos.
-        if (secondPos == Vector3.zero)
+        private void FireRay()
         {
-            TryPublishDebug("Could not detect player feet position, falling back to PlayerController capsule pos.");
-            secondPos = player.GetPosition();
+            if (_isRayActive || _target == null)
+                return;
+            TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
+            _sizeRayTarget.SendCustomNetworkEvent(
+                NetworkEventTarget.All,
+                nameof(_sizeRayTarget.ReceiveRay),
+                _currentMode,
+                _currentPower,
+                _holder.playerId,
+                _target.playerId
+            );
+            _isRayActive = true;
         }
 
-        _isPointInFront = IsPointInFront(playerHeadPos) || IsPointInFront(secondPos);
-        // First test if potential target is in front of the ray
-        if (!IsPointInFront(playerHeadPos) && !IsPointInFront(secondPos))
-            return false;
+        private void StopRay()
+        {
+            if (!_isRayActive || _target == null)
+                return;
+            TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
+            _sizeRayTarget.SendCustomNetworkEvent(
+                NetworkEventTarget.All,
+                nameof(_sizeRayTarget.StopRay),
+                _holder.playerId,
+                _target.playerId
+            );
+            _isRayActive = false;
+        }
 
-        // Then test if our fake RayCast comes close to the player segment collider
-        var closestPoint = ClosestPointsOnTwoLines(
-            detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
-            out Vector3 a, out Vector3 b
-        );
-        var distance = Vector3.Distance(a, b);
+        private bool IsPointInFront(Vector3 pos)
+        {
+            if (pos == Vector3.zero)
+                return false;
 
-        return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
-    }
+            var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
+
+            // Checks if the point is on front of the camera fov and visible withing its bounds
+            if (viewPortPos.z < 0 || !IsInBounds(viewPortPos.y) || !IsInBounds(viewPortPos.x))
+                return false;
+
+            var directionBetween = pos - _scannerCamera.transform.position;
+            var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
+
+            if (Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers) && hit.distance < distance - 0.05f)
+                return false;
+
+            return true;
+        }
+
+        private bool IsInBounds(float value) => value > 0 && value < 1;
+
+        /// <summary>
+        /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
+        /// </summary>
+        /// <remarks>
+        /// I had to do this fake collider system because of the VRChat SDK only being capable of detecting the player controller capsule,
+        /// and that think doesn't scale: a 100m tall player has a ridiculously small 1m capsule at his feet.
+        /// </remarks>
+        private bool CheckVirtualBounds(Vector3 detectorA, Vector3 detectorB, VRCPlayerApi player)
+        {
+            // Using tracker position instead of bone, in case avatar doesn't has a propper head bone
+            var playerHeadPos = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+            var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
+            var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
+            var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
+            var playerHeight = player.GetAvatarEyeHeightAsMeters();
+
+            // In case avatar doesn't has feet bones, fallback to PlayerController capsule pos.
+            if (secondPos == Vector3.zero)
+            {
+                TryPublishDebug("Could not detect player feet position, falling back to PlayerController capsule pos.");
+                secondPos = player.GetPosition();
+            }
+
+            _isPointInFront = IsPointInFront(playerHeadPos) || IsPointInFront(secondPos);
+            // First test if potential target is in front of the ray
+            if (!IsPointInFront(playerHeadPos) && !IsPointInFront(secondPos))
+                return false;
+
+            // Then test if our fake RayCast comes close to the player segment collider
+            var closestPoint = ClosestPointsOnTwoLines(
+                detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
+                out Vector3 a, out Vector3 b
+            );
+            var distance = Vector3.Distance(a, b);
+
+            return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
+        }
 
         private bool ClosestPointsOnTwoLines(
         Vector3 line1point, Vector3 line1Direction, Vector3 line2point, Vector3 line2Direction,
         out Vector3 closestPointLine1, out Vector3 closestPointLine2)
-    {
-        closestPointLine1 = Vector3.zero;
-        closestPointLine2 = Vector3.zero;
-
-        float a = Vector3.Dot(line1Direction, line1Direction);
-        float b = Vector3.Dot(line1Direction, line2Direction);
-        float e = Vector3.Dot(line2Direction, line2Direction);
-        float d = a * e - b * b;
-
-        if (d != 0.0f) // Lines are not parallel
         {
-            Vector3 r = line1point - line2point;
-            float c = Vector3.Dot(line1Direction, r);
-            float f = Vector3.Dot(line2Direction, r);
-            float s = (b * f - c * e) / d;
-            float t = (a * f - c * b) / d;
+            closestPointLine1 = Vector3.zero;
+            closestPointLine2 = Vector3.zero;
 
-            closestPointLine1 = line1point + line1Direction * s;
-            closestPointLine2 = line2point + line2Direction * t;
-            return true;
-        }
-        else
-            return false;
-    }
+            float a = Vector3.Dot(line1Direction, line1Direction);
+            float b = Vector3.Dot(line1Direction, line2Direction);
+            float e = Vector3.Dot(line2Direction, line2Direction);
+            float d = a * e - b * b;
 
-    [SerializeField] private bool _isPointInFront = false;
-
-    private void TrySetTarget()
-    {
-        var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
-
-        foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
-        {
-            if (CheckVirtualBounds(_raycastEmission.position, aim, player))
+            if (d != 0.0f) // Lines are not parallel
             {
-                if (player != _target)
-                    SetTarget(player);
+                Vector3 r = line1point - line2point;
+                float c = Vector3.Dot(line1Direction, r);
+                float f = Vector3.Dot(line2Direction, r);
+                float s = (b * f - c * e) / d;
+                float t = (a * f - c * b) / d;
+
+                closestPointLine1 = line1point + line1Direction * s;
+                closestPointLine2 = line2point + line2Direction * t;
+                return true;
+            }
+            else
+                return false;
+        }
+
+        [SerializeField] private bool _isPointInFront = false;
+
+        private void TrySetTarget()
+        {
+            var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
+
+            foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
+            {
+                if (CheckVirtualBounds(_raycastEmission.position, aim, player))
+                {
+                    if (player != _target)
+                        SetTarget(player);
+                    return;
+                }
+            }
+            if (_target != null)
+                SetTarget(null);
+        }
+
+        private void SetTarget(VRCPlayerApi target)
+        {
+            if (Utilities.IsValid(target))
+            {
+                if (target != _target)
+                {
+                    _target = target;
+                    _textTarget.text = target.displayName;
+                    _textTargetSize.text = $"{target.GetAvatarEyeHeightAsMeters()}m";
+                    TryPublishDebug($"Target set to {target.playerId}");
+                }
+            }
+            else
+            {
+                StopRay();
+                _target = null;
+                _textTarget.text = "NO TARGET";
+                _textTargetSize.text = "";
+                TryPublishDebug($"Target removed");
+            }
+        }
+
+        private void SetHolder(VRCPlayerApi newHolder)
+        {
+            if (Utilities.IsValid(newHolder))
+            {
+                if (_holder == null || _holder == newHolder)
+                {
+                    Networking.SetOwner(newHolder, gameObject);
+                    _holder = newHolder;
+                    _textUser.text = $"USER: {newHolder.displayName}";
+                }
+            }
+            else
+            {
+                if (_isRayActive)
+                    StopRay();
+                _holder = null;
+                _textUser.text = "NO USER";
+            }
+        }
+
+        private void ChangeMode(int movement)
+        {
+            _currentMode = Mathf.Clamp(_currentMode + movement, 0, 1);
+            _animator.SetInteger("SelectedMode", _currentMode);
+            _audioSource.Play();
+            switch (_currentMode)
+            {
+                case 0:
+                    _textMode.text = "Resize Mode";
+                    break;
+                case 1:
+                    _textMode.text = "Exchange Mode";
+                    break;
+            }
+        }
+
+        private void ChangePower(int movement)
+        {
+            _currentPower = Mathf.Clamp(_currentPower + movement, -5, 5);
+            if (_currentPower == 0)
+            {
+                ChangePower(movement);
                 return;
             }
+            _powerText.text = _currentPower.ToString();
+            _audioSource.Play();
         }
-        if (_target != null)
-            SetTarget(null);
-    }
 
-    private void SetTarget(VRCPlayerApi target)
-    {
-        if (Utilities.IsValid(target))
+        #endregion
+
+        #region Buttons
+
+        public void _PowerUp()
         {
-            if (target != _target)
-            {
-                _target = target;
-                _textTarget.text = target.displayName;
-                _textTargetSize.text = $"{target.GetAvatarEyeHeightAsMeters()}m";
-                TryPublishDebug($"Target set to {target.playerId}");
-            }
+            _currentPower = Mathf.Clamp(_currentPower + 1, 0, 5);
+            _isRayActive = false;
         }
-        else
+
+        public void _PowerDown()
         {
-            StopRay();
-            _target = null;
-            _textTarget.text = "NO TARGET";
-            _textTargetSize.text = "";
-            TryPublishDebug($"Target removed");
+            _currentPower = Mathf.Clamp(_currentPower - 1, 0, 5);
+            _isRayActive = false;
         }
+
+        #endregion
     }
-
-    private void SetHolder(VRCPlayerApi newHolder)
-    {
-        if (Utilities.IsValid(newHolder))
-        {
-            if (_holder == null || _holder == newHolder)
-            {
-                Networking.SetOwner(newHolder, gameObject);
-                _holder = newHolder;
-                _textUser.text = $"USER: {newHolder.displayName}";
-            }
-        }
-        else
-        {
-            if (_isRayActive)
-                StopRay();
-            _holder = null;
-            _textUser.text = "NO USER";
-        }
-    }
-
-    private void ChangeMode(int movement)
-    {
-        _currentMode = Mathf.Clamp(_currentMode + movement, 0, 1);
-        _animator.SetInteger("SelectedMode", _currentMode);
-        _audioSource.Play();
-        switch (_currentMode)
-        {
-            case 0:
-                _textMode.text = "Resize Mode";
-                break;
-            case 1:
-                _textMode.text = "Exchange Mode";
-                break;
-        }
-    }
-
-    private void ChangePower(int movement)
-    {
-        _currentPower = Mathf.Clamp(_currentPower + movement, -5, 5);
-        if (_currentPower == 0)
-        {
-            ChangePower(movement);
-            return;
-        }
-        _powerText.text = _currentPower.ToString();
-        _audioSource.Play();
-    }
-
-    #endregion
-
-    #region Buttons
-
-    public void _PowerUp()
-    {
-        _currentPower = Mathf.Clamp(_currentPower + 1, 0, 5);
-        _isRayActive = false;
-    }
-
-    public void _PowerDown()
-    {
-        _currentPower = Mathf.Clamp(_currentPower - 1, 0, 5);
-        _isRayActive = false;
-    }
-
-    #endregion
 }
