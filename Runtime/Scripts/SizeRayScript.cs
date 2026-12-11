@@ -224,6 +224,28 @@ public class SizeRayScript : SizeUdonSharpBehavior
         _isRayActive = false;
     }
 
+    private bool IsPointInFront(Vector3 pos)
+    {
+        if (pos == Vector3.zero)
+            return false;
+
+        var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
+
+        // Checks if the point is on front of the camera fov and visible withing its bounds
+        if (viewPortPos.z < 0 || !IsInBounds(viewPortPos.y) || !IsInBounds(viewPortPos.x))
+            return false;
+
+        var directionBetween = pos - _scannerCamera.transform.position;
+        var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
+
+        if (Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers) && hit.distance < distance - 0.05f)
+            return false;
+
+        return true;
+    }
+
+    private bool IsInBounds(float value) => value > 0 && value < 1;
+
     /// <summary>
     /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
     /// </summary>
