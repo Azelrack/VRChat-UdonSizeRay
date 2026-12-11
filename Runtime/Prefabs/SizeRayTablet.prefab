@@ -887,12 +887,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4642927633046744750}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
-  m_Father: {fileID: 3165926792748761072}
+  m_Father: {fileID: 7142319833658374660}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
 --- !u!1 &4961369031726029916
 GameObject:
@@ -1803,12 +1803,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6860092688583537284}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 105}
+  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.091, z: 0.0769}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
-  m_Children: []
-  m_Father: {fileID: 3165926792748761072}
+  m_Children:
+  - {fileID: 8099241286804103}
+  m_Father: {fileID: 6538337572261196854}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
 --- !u!20 &5590046910821015464
 Camera:
@@ -1894,10 +1895,8 @@ RectTransform:
   m_LocalScale: {x: 0.00031, y: 0.00031, z: 0.00031}
   m_ConstrainProportionsScale: 1
   m_Children:
-  - {fileID: 8099241286804103}
   - {fileID: 693262149648160018}
   - {fileID: 8414240868173493827}
-  - {fileID: 7142319833658374660}
   m_Father: {fileID: 6538337572261196854}
   m_LocalEulerAnglesHint: {x: -90, y: 180, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3044,6 +3043,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
       insertIndex: -1
+      addedObject: {fileID: 7142319833658374660}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
+        type: 3}
+      insertIndex: -1
       addedObject: {fileID: 3165926792748761072}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
@@ -3081,7 +3084,7 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7003858907463428052}
+      addedObject: {fileID: 4811599457199905579}
   m_SourcePrefab: {fileID: 100100000, guid: 2b9f24288ecf94245b09e31392409535, type: 3}
 --- !u!1 &5906198017572581004 stripped
 GameObject:
@@ -3112,7 +3115,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 1
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -3193,7 +3196,7 @@ MonoBehaviour:
     PrefabModifications: []
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 4106716471301984446}
-  _extraLogs: 0
+  _extraLogs: 1
   _referenceSize: 1.7
   _adaptiveSize: 0
   _maxRange: 1000
@@ -3213,6 +3216,11 @@ MonoBehaviour:
   _sizeRayTarget: {fileID: 2517453243641927925}
   _scannerCamera: {fileID: 5590046910821015464}
   _redShader: {fileID: 4800000, guid: 1efdc0bac64881c43a9497f4ec70684a, type: 3}
+  _detectorBlockingLayers:
+    serializedVersion: 2
+    m_Bits: 2049
+  _currentDistance: 0
+  _isPointInFront: 0
 --- !u!114 &4106716471301984446
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3261,59 +3269,20 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!137 &7003858907463428052
-SkinnedMeshRenderer:
+--- !u!114 &4811599457199905579
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5906198017572581004}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 3
-  m_RayTraceProcedural: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  serializedVersion: 2
-  m_Quality: 0
-  m_UpdateWhenOffscreen: 0
-  m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 0}
-  m_Bones: []
-  m_BlendShapeWeights: []
-  m_RootBone: {fileID: 0}
-  m_AABB:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_DirtyAABB: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1783056023, guid: 661092b4961be7145bfbe56e1e62337b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  AllowCollisionOwnershipTransfer: 1
+  ForceKinematicOnRemote: 1
 --- !u!4 &6538337572261196854 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,

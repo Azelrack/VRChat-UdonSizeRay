@@ -1,6 +1,5 @@
 using System;
 using Azelrack.CommonTools;
-using Azelrack.SizeRay;
 using TMPro;
 using UdonSharp;
 using UnityEngine;
@@ -252,10 +251,8 @@ namespace Azelrack.SizeRay
             var directionBetween = pos - _scannerCamera.transform.position;
             var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
 
-            if (Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers) && hit.distance < distance - 0.05f)
-                return false;
-
-            return true;
+            return !Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers)
+                || hit.distance > distance - 0.05f;
         }
 
         private bool IsInBounds(float value) => value > 0 && value < 1;
@@ -276,26 +273,12 @@ namespace Azelrack.SizeRay
             var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
             var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
-            // In case avatar doesn't has feet bones, fallback to PlayerController capsule pos.
-            if (secondPos == Vector3.zero)
-            {
-                TryPublishDebug("Could not detect player feet position, falling back to PlayerController capsule pos.");
-                secondPos = player.GetPosition();
-            }
-
-            _isPointInFront = IsPointInFront(playerHeadPos) || IsPointInFront(secondPos);
-            // First test if potential target is in front of the ray
-            if (!IsPointInFront(playerHeadPos) && !IsPointInFront(secondPos))
-                return false;
-
-            // Then test if our fake RayCast comes close to the player segment collider
+            // Test if our fake RayCast comes close to the player segment collider
             var closestPoint = ClosestPointsOnTwoLines(
                 detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
-                out Vector3 a, out Vector3 b
+                out Vector3 closestPointLine1, out Vector3 closestPointLine2
             );
-            var distance = Vector3.Distance(a, b);
-
-            return closestPoint && distance < 0.5f * GetSizeRatio(playerHeight);
+            return closestPoint && Vector3.Distance(closestPointLine1, closestPointLine2) < 0.5f * GetSizeRatio(playerHeight) && IsPointInFront(closestPointLine2);
         }
 
         private bool ClosestPointsOnTwoLines(
