@@ -111,8 +111,21 @@ public class SizeRayScript : SizeUdonSharpBehaviour
     {
         if (!_debugMode)
             return;
-        Gizmos.color = Color.green;
-        Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 10f);
+        Gizmos.color = Color.red;
+
+        var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
+        Gizmos.DrawLine(_raycastEmission.position, aim);
+
+        Gizmos.color = Color.magenta;
+        // Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 100f);
+        foreach (var player in VRCPlayerApi.GetPlayers())
+        {
+            var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
+            var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
+            var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
+            var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
+            Gizmos.DrawLine(playerHeadPos, betweenFeet);
+        }
         Gizmos.color = Color.white;
     }
 
