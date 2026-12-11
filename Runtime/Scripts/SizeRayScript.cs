@@ -54,8 +54,6 @@ namespace Azelrack.SizeRay
         [Tooltip("Adapts the Ray's size to the player's.")]
         [SerializeField] private bool _adaptiveSize;
 
-        [Tooltip("Maximum range the device can reach.")]
-        [SerializeField] private float _maxRange = 1000;
         [SerializeField] private LayerMask _detectorBlockingLayers;
 
         [Header("--- Debug ---")]
@@ -130,11 +128,10 @@ namespace Azelrack.SizeRay
                 return;
             Gizmos.color = Color.red;
 
-            var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
-            Gizmos.DrawLine(_raycastEmission.position, aim);
+            // Detection has infinite range, this is just for display
+            Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 10000f);
 
             Gizmos.color = Color.magenta;
-            // Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 100f);
             foreach (var player in VRCPlayerApi.GetPlayers())
             {
                 var playerHeadPos = player.GetBonePosition(HumanBodyBones.Head);
@@ -369,7 +366,7 @@ namespace Azelrack.SizeRay
         /// </remarks>
         private void TrySetTarget()
         {
-            var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
+            var aim = _raycastEmission.position + _raycastEmission.forward;
 
             foreach (VRCPlayerApi player in VRCPlayerApi.GetPlayers())
             {
