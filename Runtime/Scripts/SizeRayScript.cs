@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using Azelrack.CommonTools;
 using TMPro;
 using UdonSharp;
 using UnityEngine;
@@ -11,7 +12,7 @@ using VRC.Udon.Common.Interfaces;
 
 [RequireComponent(typeof(VRCPickup))]
 [RequireComponent(typeof(Animator))]
-public class SizeRayScript : SizeUdonSharpBehavior
+public class SizeRayScript : SizeUdonSharpBehaviour
 {
     #region Constants
 
