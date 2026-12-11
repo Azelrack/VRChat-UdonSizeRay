@@ -31,6 +31,11 @@ namespace Azelrack.SizeRay
         /// </summary>
         private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
 
+        /// <summary>
+        /// Represents the width of the simulated collider.
+        /// </summary>
+        private const float BASE_MAX_DISTANCE_DETECTION = 0.5f;
+
         #endregion
 
         #region Fields
@@ -60,6 +65,7 @@ namespace Azelrack.SizeRay
         [SerializeField] private int _currentPower;
         private Vector3 _closestPointA;
         private Vector3 _closestPointB;
+        private Vector3 _closestPointC;
 
         [SerializeField] private Transform _leftHandScreenAnchor;
         [SerializeField] private Transform _rightHandScreenAnchor;
@@ -139,6 +145,7 @@ namespace Azelrack.SizeRay
             }
             Gizmos.color = Color.yellow;
             Gizmos.DrawLine(_closestPointA, _closestPointB);
+            Gizmos.DrawLine(_closestPointB, _closestPointC);
         }
 
         #endregion
@@ -245,9 +252,6 @@ namespace Azelrack.SizeRay
             _isRayActive = false;
         }
 
-        [SerializeField] private Vector3 _point;
-        [SerializeField] private Vector3 _cameraCoordinates;
-
         /// <summary>
         /// Checks if <see cref="Vector3"/> <see cref="pos"/> is in the ray's camera field of view,
         /// and not hidden behind an environment element.
@@ -257,11 +261,9 @@ namespace Azelrack.SizeRay
             if (pos == Vector3.zero)
                 return false;
 
-            var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
-            _point = pos;
-            _cameraCoordinates = viewPortPos;
-
             // Checks if the point is on front of the camera fov and visible withing its bounds
+            // TODO: Might be obsolete now with the propper horizontal/vertical check, but it could also avoid drawing a raycast, to investigate
+            var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
             if (viewPortPos.z < 0 || !IsInBounds(viewPortPos.y) || !IsInBounds(viewPortPos.x))
                 return false;
 
@@ -276,8 +278,6 @@ namespace Azelrack.SizeRay
         /// Checks if y/x coordinates is currently visible in camera ViewPort.
         /// </summary>
         private bool IsInBounds(float value) => value > 0 && value < 1;
-
-        [SerializeField] private float _distance = 0f;
 
         /// <summary>
         /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
@@ -299,24 +299,33 @@ namespace Azelrack.SizeRay
                     out Vector3 closestPointLine1, out Vector3 closestPointLine2))
                     return false;
 
-            _closestPointA = closestPointLine1;
-            _closestPointB = closestPointLine2;
-            _distance = Vector3.Distance(closestPointLine1, closestPointLine2);
-            var playerHeight = player.GetAvatarEyeHeightAsMeters();
+            var horizontalDistance = Vector3.Distance(closestPointLine1, closestPointLine2);
+            var verticalDistance = ClosestPointOnLineDistance(playerHeadPos, secondPos, closestPointLine2);
+            var sizeRatio = GetSizeRatio(player.GetAvatarEyeHeightAsMeters());
 
-            if (Vector3.Distance() _closestPointB)
-
-            // Test if our fake RayCast comes close to the player segment collider
-            return _distance < 0.5f * GetSizeRatio(playerHeight) && IsPointVisible(closestPointLine2);
-        }
-
-        private bool IsPointOnSegment(Vector3 point, Vector3 segmentA, Vector3 segmentB)
-        {
-
+            // Test both vertical and horizontal distance, plus draw a raycast to check if the point is not hidden behind environment.
+            return horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
+                && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
+                && IsPointVisible(closestPointLine2);
         }
 
         /// <summary>
-        /// Compares two segments to find the smallest segment we can find between them.
+        /// Checks if a point in within the bounds of a segment.
+        /// In this case, it ensures the vertical distance is within bounds.
+        /// </summary>
+        private float ClosestPointOnLineDistance(Vector3 segmentA, Vector3 segmentB, Vector3 point)
+        {
+            var wander = point - segmentA;
+            var span = segmentB - segmentA;
+            float t = Vector3.Dot(wander, span) / span.sqrMagnitude;
+            t = Mathf.Clamp01(t);
+            _closestPointC = segmentA + t * span;
+            return Vector3.Distance(_closestPointC, point);
+        }
+
+        /// <summary>
+        /// Compares two infinite segments to find the smallest segment we can find between them.
+        /// In this case, it ensure the horizontal distance is within bounds.
         /// </summary>
         private bool ClosestPointsOnTwoLines(
             Vector3 line1point, Vector3 line1Direction, Vector3 line2point, Vector3 line2Direction,
@@ -340,6 +349,11 @@ namespace Azelrack.SizeRay
 
                 closestPointLine1 = line1point + line1Direction * s;
                 closestPointLine2 = line2point + line2Direction * t;
+
+                // Debug display
+                _closestPointA = closestPointLine1;
+                _closestPointB = closestPointLine2;
+
                 return true;
             }
             else
