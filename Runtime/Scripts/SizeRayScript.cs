@@ -40,6 +40,7 @@ namespace Azelrack.SizeRay
         private bool _isRayActive = false;
         private VRCPickup _vrcPickup;
         private Animator _animator;
+        private double _lastTargetRefreshTick = 0;
 
         #endregion
 
@@ -91,12 +92,16 @@ namespace Azelrack.SizeRay
             _animator.SetInteger("SelectedMode", _currentMode);
             _uiObject.SetActive(false);
             _scannerCamera.SetReplacementShader(_redShader, "");
+            _lastTargetRefreshTick = Time.time;
         }
 
         private void FixedUpdate()
         {
-            if (_holder != null)
+            if (_holder != null && Time.time - _lastTargetRefreshTick > TARGET_REFRESH_RATE)
+            {
                 TrySetTarget();
+                _lastTargetRefreshTick = Time.time;
+            }
         }
 
         private void Update()
@@ -237,7 +242,11 @@ namespace Azelrack.SizeRay
             _isRayActive = false;
         }
 
-        private bool IsPointInFront(Vector3 pos)
+        /// <summary>
+        /// Checks if <see cref="Vector3"/> <see cref="pos"/> is in the ray's camera field of view,
+        /// and not hidden behind an environment element.
+        /// </summary>
+        private bool IsPointVisible(Vector3 pos)
         {
             if (pos == Vector3.zero)
                 return false;
@@ -255,6 +264,9 @@ namespace Azelrack.SizeRay
                 || hit.distance > distance - 0.05f;
         }
 
+        /// <summary>
+        /// Checks if y/x coordinates is currently visible in camera ViewPort.
+        /// </summary>
         private bool IsInBounds(float value) => value > 0 && value < 1;
 
         /// <summary>
@@ -278,12 +290,15 @@ namespace Azelrack.SizeRay
                 detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
                 out Vector3 closestPointLine1, out Vector3 closestPointLine2
             );
-            return closestPoint && Vector3.Distance(closestPointLine1, closestPointLine2) < 0.5f * GetSizeRatio(playerHeight) && IsPointInFront(closestPointLine2);
+            return closestPoint && Vector3.Distance(closestPointLine1, closestPointLine2) < 0.5f * GetSizeRatio(playerHeight) && IsPointVisible(closestPointLine2);
         }
 
+        /// <summary>
+        /// Compares two segments to find the smallest segment we can find between them.
+        /// </summary>
         private bool ClosestPointsOnTwoLines(
-        Vector3 line1point, Vector3 line1Direction, Vector3 line2point, Vector3 line2Direction,
-        out Vector3 closestPointLine1, out Vector3 closestPointLine2)
+            Vector3 line1point, Vector3 line1Direction, Vector3 line2point, Vector3 line2Direction,
+            out Vector3 closestPointLine1, out Vector3 closestPointLine2)
         {
             closestPointLine1 = Vector3.zero;
             closestPointLine2 = Vector3.zero;
@@ -309,8 +324,13 @@ namespace Azelrack.SizeRay
                 return false;
         }
 
-        [SerializeField] private bool _isPointInFront = false;
-
+        /// <summary>
+        /// Loops through the player list to find a target that matches the Size Ray detection range.
+        /// </summary>
+        /// <remarks>
+        /// If multiple targets are packed, for performance considerations,
+        /// this won't find the "closest" match, just the first target in the list that matches.
+        /// </remarks>
         private void TrySetTarget()
         {
             var aim = _raycastEmission.position + _raycastEmission.forward * _maxRange;
