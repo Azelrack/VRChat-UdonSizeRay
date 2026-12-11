@@ -58,6 +58,8 @@ namespace Azelrack.SizeRay
         [SerializeField] private bool _debugMode = false;
         [SerializeField] private int _currentMode = 0;
         [SerializeField] private int _currentPower;
+        private Vector3 _closestPointA;
+        private Vector3 _closestPointB;
 
         [SerializeField] private Transform _leftHandScreenAnchor;
         [SerializeField] private Transform _rightHandScreenAnchor;
@@ -135,7 +137,8 @@ namespace Azelrack.SizeRay
                 var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
                 Gizmos.DrawLine(playerHeadPos, betweenFeet);
             }
-            Gizmos.color = Color.white;
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(_closestPointA, _closestPointB);
         }
 
         #endregion
@@ -242,6 +245,9 @@ namespace Azelrack.SizeRay
             _isRayActive = false;
         }
 
+        [SerializeField] private Vector3 _point;
+        [SerializeField] private Vector3 _cameraCoordinates;
+
         /// <summary>
         /// Checks if <see cref="Vector3"/> <see cref="pos"/> is in the ray's camera field of view,
         /// and not hidden behind an environment element.
@@ -252,6 +258,8 @@ namespace Azelrack.SizeRay
                 return false;
 
             var viewPortPos = _scannerCamera.WorldToViewportPoint(pos);
+            _point = pos;
+            _cameraCoordinates = viewPortPos;
 
             // Checks if the point is on front of the camera fov and visible withing its bounds
             if (viewPortPos.z < 0 || !IsInBounds(viewPortPos.y) || !IsInBounds(viewPortPos.x))
@@ -269,6 +277,8 @@ namespace Azelrack.SizeRay
         /// </summary>
         private bool IsInBounds(float value) => value > 0 && value < 1;
 
+        [SerializeField] private float _distance = 0f;
+
         /// <summary>
         /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
         /// </summary>
@@ -283,14 +293,26 @@ namespace Azelrack.SizeRay
             var leftFootPos = player.GetBonePosition(HumanBodyBones.LeftFoot);
             var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
             var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
+
+            if (!ClosestPointsOnTwoLines(
+                    detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
+                    out Vector3 closestPointLine1, out Vector3 closestPointLine2))
+                    return false;
+
+            _closestPointA = closestPointLine1;
+            _closestPointB = closestPointLine2;
+            _distance = Vector3.Distance(closestPointLine1, closestPointLine2);
             var playerHeight = player.GetAvatarEyeHeightAsMeters();
 
+            if (Vector3.Distance() _closestPointB)
+
             // Test if our fake RayCast comes close to the player segment collider
-            var closestPoint = ClosestPointsOnTwoLines(
-                detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
-                out Vector3 closestPointLine1, out Vector3 closestPointLine2
-            );
-            return closestPoint && Vector3.Distance(closestPointLine1, closestPointLine2) < 0.5f * GetSizeRatio(playerHeight) && IsPointVisible(closestPointLine2);
+            return _distance < 0.5f * GetSizeRatio(playerHeight) && IsPointVisible(closestPointLine2);
+        }
+
+        private bool IsPointOnSegment(Vector3 point, Vector3 segmentA, Vector3 segmentB)
+        {
+
         }
 
         /// <summary>
