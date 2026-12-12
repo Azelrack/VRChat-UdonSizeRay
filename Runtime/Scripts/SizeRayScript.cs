@@ -96,10 +96,6 @@ namespace Azelrack.SizeRay
         [SerializeField] private SizeRayTargetScript _sizeRayTarget;
         [SerializeField] private Camera _scannerCamera;
         [SerializeField] private Shader _redShader;
-
-        [Header("--- Left/Right Handed Auto Adjustment ---")]
-        [SerializeField] private Transform _leftHandScreenAnchor;
-        [SerializeField] private Transform _rightHandScreenAnchor;
         [SerializeField] private GameObject _uiObject;
 
         #endregion
@@ -216,10 +212,7 @@ namespace Azelrack.SizeRay
                 SetHolder(_vrcPickup.currentPlayer);
 
             // Auto adjust to left/right handed players
-            if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Left)
-                _uiObject.transform.position = _leftHandScreenAnchor.position;
-            if (_vrcPickup.currentHand == VRC_Pickup.PickupHand.Right)
-                _uiObject.transform.position = _rightHandScreenAnchor.position;
+            _animator.SetBool("LeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
         }
 
         public override void OnDrop()
