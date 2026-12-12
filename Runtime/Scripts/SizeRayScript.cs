@@ -26,7 +26,7 @@ namespace Azelrack.SizeRay
 
         /// <summary>
         /// Limits target scan refresh rate, to have a bit of mercy for potato computers.
-        /// Whatever you do to this value, the maximum will be limited to 50 times a second by <see cref="FixedUpdate"/>.
+        /// Whatever you do to this value, the maximum will be limited player's framerate.
         /// </summary>
         private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
 
@@ -35,9 +35,19 @@ namespace Azelrack.SizeRay
         /// </summary>
         private const float BASE_MAX_DISTANCE_DETECTION = 0.5f;
 
+        /// <summary>
+        /// Minimum latency between the ray being triggered and the moment target receives it.
+        /// Obviously some players will have more or less, this is used as a rough estimate.
+        /// </summary>
+        private const float VRC_BASE_LATENCY = 0.5f;
+
         #endregion
 
         #region Fields
+
+        // User settings
+        private int _currentMode = 0;
+        private int _currentPower;
 
         // Auto set dependencies.
         private VRCPickup _vrcPickup;
@@ -59,22 +69,17 @@ namespace Azelrack.SizeRay
         #region Customizable Settings
 
         [Tooltip("Adapts the Ray's size to the player's.")]
+        //TODO: Adapt the ray's size to current user
         [SerializeField] private bool _adaptiveSize;
 
         [SerializeField] private LayerMask _detectorBlockingLayers;
 
         [Header("--- Debug ---")]
-        [Tooltip("Draws in editor raycast gizmos, and writes extra logs.")]
-        [SerializeField] private bool _debugMode = false;
-        [SerializeField] private int _currentMode = 0;
-        [SerializeField] private int _currentPower;
+        [Tooltip("Draws in editor raycast gizmos.")]
+        [SerializeField] private bool _debugGizmos = false;
         private Vector3 _closestPointA;
         private Vector3 _closestPointB;
         private Vector3 _closestPointC;
-
-        [SerializeField] private Transform _leftHandScreenAnchor;
-        [SerializeField] private Transform _rightHandScreenAnchor;
-        [SerializeField] private GameObject _uiObject;
 
         #endregion
 
@@ -92,6 +97,11 @@ namespace Azelrack.SizeRay
         [SerializeField] private Camera _scannerCamera;
         [SerializeField] private Shader _redShader;
 
+        [Header("--- Left/Right Handed Auto Adjustment ---")]
+        [SerializeField] private Transform _leftHandScreenAnchor;
+        [SerializeField] private Transform _rightHandScreenAnchor;
+        [SerializeField] private GameObject _uiObject;
+
         #endregion
 
         private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
@@ -105,21 +115,16 @@ namespace Azelrack.SizeRay
             _animator.SetInteger("SelectedMode", _currentMode);
             _uiObject.SetActive(false);
             _scannerCamera.SetReplacementShader(_redShader, "");
-        }
-
-        private void FixedUpdate()
-        {
-            if (_holder != null && Time.time - _lastTargetRefreshTick > TARGET_REFRESH_RATE)
-            {
-                TrySetTarget();
-                _lastTargetRefreshTick = Time.time;
-            }
+            UpdateModeDescription();
         }
 
         private void Update()
         {
+            // Skip any process if holder is not local player to save resources
             if (!LocalPlayerHolding)
                 return;
+
+            // Process controls
             if (Input.GetAxis("Mouse ScrollWheel") > 0f)
                 ChangePower(1);
             else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
@@ -127,9 +132,16 @@ namespace Azelrack.SizeRay
             if (Input.GetKeyDown(KeyCode.M))
                 ChangeMode(_currentMode < 1 ? 1 : -1);
 
+            // Target refresh
+            if (_holder != null && Time.time - _lastTargetRefreshTick > TARGET_REFRESH_RATE)
+            {
+                TrySetTarget();
+                _lastTargetRefreshTick = Time.time;
+            }
+
             // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
             if (_target != null
-                && (_isRayActive || Time.time - _rayStopped < 0.5f) // Keep estimate running for 0.5 sec to anticipate latency.
+                && (_isRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
                 && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.REFRESH_SEC
                 && _sizeRayTarget.TryGetNewSize(_currentMode, _currentPower, _estimatedSize, out float newSize))
             {
@@ -140,13 +152,14 @@ namespace Azelrack.SizeRay
 
         private void OnDrawGizmos()
         {
-            if (!_debugMode)
+            if (!_debugGizmos)
                 return;
-            Gizmos.color = Color.red;
 
-            // Detection has infinite range, this is just for display
+            // Draw detector ray, it has infinite range, 10 000f is just for display
+            Gizmos.color = Color.red;
             Gizmos.DrawRay(_raycastEmission.position, _raycastEmission.forward * 10000f);
 
+            // Draw simulated collider center
             Gizmos.color = Color.magenta;
             foreach (var player in VRCPlayerApi.GetPlayers())
             {
@@ -156,6 +169,8 @@ namespace Azelrack.SizeRay
                 var betweenFeet = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
                 Gizmos.DrawLine(playerHeadPos, betweenFeet);
             }
+
+            // Draw simulated collisions proximity
             Gizmos.color = Color.yellow;
             Gizmos.DrawLine(_closestPointA, _closestPointB);
             Gizmos.DrawLine(_closestPointB, _closestPointC);
@@ -249,7 +264,7 @@ namespace Azelrack.SizeRay
                 _target.playerId
             );
             _isRayActive = true;
-            _lastSizeTickDisplay = Time.time + 0.5f;
+            _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
         }
 
         private void StopRay()
@@ -452,13 +467,18 @@ namespace Azelrack.SizeRay
             _currentMode = Mathf.Clamp(_currentMode + movement, 0, 1);
             _animator.SetInteger("SelectedMode", _currentMode);
             _audioSource.Play();
+            UpdateModeDescription();
+        }
+
+        private void UpdateModeDescription()
+        {
             switch (_currentMode)
             {
                 case 0:
-                    _textMode.text = "Resize Mode";
+                    _textMode.text = $"Resize Mode\n{(_currentPower > 0 ? "Growing" : "Shrinking")}";
                     break;
                 case 1:
-                    _textMode.text = "Exchange Mode";
+                    _textMode.text = $"Exchange Mode\n{(_currentPower > 0 ? "Size Giving" : "Size Stealing")}";
                     break;
             }
         }
@@ -471,6 +491,7 @@ namespace Azelrack.SizeRay
                 ChangePower(movement);
                 return;
             }
+            UpdateModeDescription();
             _powerText.text = _currentPower.ToString();
             _audioSource.Play();
         }
