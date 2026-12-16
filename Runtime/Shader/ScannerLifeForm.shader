@@ -1,4 +1,4 @@
-Shader "Unlit/ScannerRedEffect"
+Shader "Unlit/ScannerLifeForm"
 {
     SubShader
     {
