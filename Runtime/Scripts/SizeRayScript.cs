@@ -409,8 +409,7 @@ namespace Azelrack.SizeRay
             {
                 if (CheckVirtualBounds(_raycastEmission.position, aim, player))
                 {
-                    if (player != _target)
-                        SetTarget(player);
+                    SetTarget(player);
                     return;
                 }
             }
@@ -418,25 +417,24 @@ namespace Azelrack.SizeRay
                 SetTarget(null);
         }
 
-        private void SetTarget(VRCPlayerApi target)
+        private void SetTarget(VRCPlayerApi newTarget)
         {
-            if (Utilities.IsValid(target))
-            {
-                if (target != _target)
-                {
-                    _target = target;
-                    _textTarget.text = target.displayName;
-                    SetTargetSize(target.GetAvatarEyeHeightAsMeters());
-                    TryPublishDebug($"Target set to {target.playerId}");
-                }
-            }
-            else
+            // Ensure any established ray to a target gets properly stopped
+            if (newTarget == null || (_target != null && newTarget != _target))
             {
                 StopRay();
                 _target = null;
-                _textTarget.text = "NO TARGET";
-                _textTargetSize.text = "";
+                _animator.SetBool("HasTarget", false);
                 TryPublishDebug($"Target removed");
+            }
+
+            if (Utilities.IsValid(newTarget) && newTarget != _target)
+            {
+                _target = newTarget;
+                _textTarget.text = newTarget.displayName;
+                SetTargetSize(newTarget.GetAvatarEyeHeightAsMeters());
+                _animator.SetBool("HasTarget", true);
+                TryPublishDebug($"Target set to {newTarget.playerId}");
             }
         }
 
@@ -479,10 +477,10 @@ namespace Azelrack.SizeRay
             switch (_currentMode)
             {
                 case 0:
-                    _textMode.text = $"Resize Mode\n{(_currentPower > 0 ? "Growing" : "Shrinking")}";
+                    _textMode.text = $"Resize Mode - {(_currentPower > 0 ? "Growing" : "Shrinking")}";
                     break;
                 case 1:
-                    _textMode.text = $"Exchange Mode\n{(_currentPower > 0 ? "Size Giving" : "Size Stealing")}";
+                    _textMode.text = $"Exchange Mode - {(_currentPower > 0 ? "Size Giving" : "Size Stealing")}";
                     break;
             }
         }
