@@ -335,6 +335,21 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8785392470278318617, guid: 993fe357ff8ae3b46bdafca5f31b01a0,
         type: 3}
+      propertyPath: _debugLogs
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8785392470278318617, guid: 993fe357ff8ae3b46bdafca5f31b01a0,
+        type: 3}
+      propertyPath: _enforceLimits
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8785392470278318617, guid: 993fe357ff8ae3b46bdafca5f31b01a0,
+        type: 3}
+      propertyPath: _usePersistenceForSize
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8785392470278318617, guid: 993fe357ff8ae3b46bdafca5f31b01a0,
+        type: 3}
       propertyPath: serializationData.Prefab
       value: 
       objectReference: {fileID: 8785392470278318617, guid: 993fe357ff8ae3b46bdafca5f31b01a0,
@@ -750,8 +765,8 @@ MonoBehaviour:
   DynamicPrefabs: []
   DynamicMaterials:
   - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
-  - {fileID: 2100000, guid: 858c72254406f61479b42c2ff65a9ca5, type: 2}
   - {fileID: 2100000, guid: fed0337ab1c50f64ba5db90cabf1039c, type: 2}
+  - {fileID: 2100000, guid: 858c72254406f61479b42c2ff65a9ca5, type: 2}
   LightMapsNear: []
   LightMapsFar: []
   LightMode: 0

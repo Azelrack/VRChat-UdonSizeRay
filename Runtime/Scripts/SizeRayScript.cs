@@ -58,6 +58,7 @@ namespace Azelrack.SizeRay
         private VRCPlayerApi _target;
         private bool _isRayActive = false;
         private double _lastTargetRefreshTick = 0;
+        private bool _targetObstructed;
 
         // Size display estimation
         private double _lastSizeTickDisplay = 0;
@@ -91,6 +92,7 @@ namespace Azelrack.SizeRay
         [SerializeField] private TMP_Text _textTargetSize;
         [SerializeField] private TMP_Text _textUser;
         [SerializeField] private TMP_Text _powerText;
+
         [SerializeField] private AudioSource _audioSource;
         [SerializeField] private Transform _raycastEmission;
         [SerializeField] private SizeRayTargetScript _sizeRayTarget;
@@ -292,15 +294,24 @@ namespace Azelrack.SizeRay
 
             var directionBetween = pos - _scannerCamera.transform.position;
             var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
-
-            return !Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers)
+            var pointVisible = !Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers)
                 || hit.distance > distance - 0.05f;
+            SetTargetObstructed(!pointVisible);
+            return pointVisible;
         }
 
         /// <summary>
         /// Checks if y/x coordinates is currently visible in camera ViewPort.
         /// </summary>
         private bool IsInBounds(float value) => value > 0 && value < 1;
+
+        private void SetTargetObstructed(bool value)
+        {
+            if (_targetObstructed == value)
+                return;
+            _targetObstructed = value;
+            _animator.SetBool("IsObstructed", value);
+        }
 
         /// <summary>
         /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
