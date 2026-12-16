@@ -3,15 +3,32 @@ Shrink/Grow/Size Steal ray with funny options !
 
 **I do not vibecode, this project is hand made.**
 
-# Project status
+## Project status
 This project is a Work In Progress, and absolutely not ready for use in your worlds.
 
 Current features might lock players in resize, cause client crash, etc
 
-**I am actively working on it and a first alpha release should be mid december!**
+## Planned features
 
-# Interesting stuff
-## Target System
+### Done
+- [X] Point at players of any size even when Udon can't detect collision.
+- [X] Shrink or Grow a target.
+- [X] Estimate target size change without additional network calls.
+
+### To Do
+
+- [ ] Target size estimate based on real latency between players.
+- [ ] Consent menu.
+- [ ] Tutorial display.
+- [ ] 日本語訳
+
+### Maybe
+- [ ] Size lock (opt-in).
+
+**I am actively working on it and a first alpha release should be in december!**
+
+## Interesting stuff
+### Target System
 Natively with Udon the only way to detect collision with player is by using their OnPlayerCollision/OnPlayerTrigger methods, that are based on the PlayerController capsule, a 1m tall object that doesn't scales with players.
 
 For a size ray this is a big issue, that would mean for targetting a 100m tall player, you would need to aim at a minuscule capsule somewhere at their feet (if they're standing). Plus, this Capsule is insensitive to RayCasts.
@@ -22,7 +39,7 @@ For players this means natural aim, they point the ray at someone, whatever thei
 
 <img width="422" height="428" alt="collider" src="https://github.com/user-attachments/assets/69f47881-7d10-41d5-b8ee-28ce2c72a948" />
 
-# Debug
+## Debug
 As only the local player can move himself, the pickup system relies on network events, **you cannot properly test it in the editor**, even with VRC's ClientSim.
 
 That means testing it will require using the Build & Test/Reload and VRC Quick launcher to have clients with their own local context.
