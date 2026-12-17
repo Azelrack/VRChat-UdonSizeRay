@@ -1,6 +1,8 @@
 using System;
 using Azelrack.CommonTools;
 using TMPro;
+using UdonSharp;
+using UnityEditor;
 using UnityEngine;
 using VRC.SDK3.Components;
 using VRC.SDKBase;
@@ -55,7 +57,6 @@ namespace Azelrack.SizeRay
         private VRCPlayerApi _target;
         private bool _isRayActive = false;
         private double _lastTargetRefreshTick = 0;
-        private bool _targetObstructed;
 
         // Size display estimation
         private double _lastSizeTickDisplay = 0;
@@ -100,6 +101,13 @@ namespace Azelrack.SizeRay
         #endregion
 
         private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
+
+
+        private bool TargetObstructed
+        {
+            get => _animator.GetBool("IsObstructed");
+            set => _animator.SetBool("IsObstructed", value);
+        }
 
         #region Unity Messages
 
@@ -304,24 +312,14 @@ namespace Azelrack.SizeRay
 
             var directionBetween = pos - _scannerCamera.transform.position;
             var distance = Vector3.Distance(_scannerCamera.transform.position, pos);
-            var pointVisible = !Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers)
+            return !Physics.Raycast(_scannerCamera.transform.position, directionBetween / distance, out RaycastHit hit, distance, _detectorBlockingLayers)
                 || hit.distance > distance - 0.05f;
-            SetTargetObstructed(!pointVisible);
-            return pointVisible;
         }
 
         /// <summary>
         /// Checks if y/x coordinates is currently visible in camera ViewPort.
         /// </summary>
         private bool IsInBounds(float value) => value > 0 && value < 1;
-
-        private void SetTargetObstructed(bool value)
-        {
-            if (_targetObstructed == value)
-                return;
-            _targetObstructed = value;
-            _animator.SetBool("IsObstructed", value);
-        }
 
         /// <summary>
         /// Will create a mathematical bound between a player's head and feet bones, to try and estimate the space they occupy.
@@ -338,19 +336,28 @@ namespace Azelrack.SizeRay
             var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
             var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
 
+            // Get distance between detector and virtual collider
             if (!ClosestPointsOnTwoLines(
                     detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
                     out Vector3 closestPointLine1, out Vector3 closestPointLine2))
                     return false;
-
             var horizontalDistance = Vector3.Distance(closestPointLine1, closestPointLine2);
             var verticalDistance = ClosestPointOnLineDistance(playerHeadPos, secondPos, closestPointLine2);
             var sizeRatio = GetSizeRatio(player.GetAvatarEyeHeightAsMeters());
 
+            var targetInRange = horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
+                && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio;
+            if (!targetInRange)
+            {
+                TargetObstructed = false;
+                return false;
+            }
+
+            var targetVisible = IsPointVisible(closestPointLine2);
+            TargetObstructed = !player.isLocal && !targetVisible;
+
             // Test both vertical and horizontal distance, plus draw a raycast to check if the point is not hidden behind environment.
-            return horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
-                && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
-                && IsPointVisible(closestPointLine2);
+            return targetInRange && targetVisible;
         }
 
         /// <summary>
