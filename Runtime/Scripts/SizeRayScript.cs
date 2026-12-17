@@ -203,6 +203,14 @@ namespace Azelrack.SizeRay
         public override void InputDrop(bool value, UdonInputEventArgs args)
         {
             StopRay();
+
+            // During development, force stop ensure nobody will stay stuck during tests,
+            // just drop the object to stop any ray activity.
+            _sizeRayTarget.SendCustomNetworkEvent(
+                NetworkEventTarget.All,
+                nameof(_sizeRayTarget.ForceStop),
+                false
+            );
         }
 
         public override void OnPickup()
@@ -247,9 +255,15 @@ namespace Azelrack.SizeRay
 
         private void FireRay()
         {
-            if (_isRayActive || _target == null)
+            if (_isRayActive || !Utilities.IsValid(_target))
                 return;
+            SendRay();
             TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
+            _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
+        }
+
+        private void SendRay()
+        {
             _sizeRayTarget.SendCustomNetworkEvent(
                 NetworkEventTarget.All,
                 nameof(_sizeRayTarget.ReceiveRay),
@@ -259,7 +273,6 @@ namespace Azelrack.SizeRay
                 _target.playerId
             );
             _isRayActive = true;
-            _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
         }
 
         private void StopRay()
@@ -505,13 +518,15 @@ namespace Azelrack.SizeRay
         public void _PowerUp()
         {
             _currentPower = Mathf.Clamp(_currentPower + 1, 0, 5);
-            _isRayActive = false;
+            if (_isRayActive && Utilities.IsValid(_target))
+                SendRay();
         }
 
         public void _PowerDown()
         {
             _currentPower = Mathf.Clamp(_currentPower - 1, 0, 5);
-            _isRayActive = false;
+            if (_isRayActive && Utilities.IsValid(_target))
+                SendRay();
         }
 
         #endregion

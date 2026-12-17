@@ -1,9 +1,7 @@
 ﻿using Azelrack.CommonTools;
-using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
-using VRC.Udon;
 
 namespace Azelrack.SizeRay
 {
@@ -82,9 +80,20 @@ namespace Azelrack.SizeRay
             if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == rayUserID)
             {
                 TryPublishDebug($"Received stop ray from #{rayUserID} {_currentRayUser.displayName}");
-                _currentRayUser = null;
-                Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
+                ForceStop(true);
             }
+        }
+
+        /// <summary>
+        /// Callable to ensure during development nobody stays stuck.
+        /// </summary>
+        [NetworkCallable]
+        public void ForceStop(bool isInternal)
+        {
+            if (!isInternal && _currentRayUser != null)
+                Debug.LogError($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change. This should never happen.");
+            _currentRayUser = null;
+            Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }
     }
 }
