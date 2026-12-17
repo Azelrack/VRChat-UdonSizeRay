@@ -1,12 +1,9 @@
 using System;
 using Azelrack.CommonTools;
 using TMPro;
-using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.Components;
-using VRC.SDK3.Data;
 using VRC.SDKBase;
-using VRC.Udon;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
 
@@ -47,7 +44,7 @@ namespace Azelrack.SizeRay
 
         // User settings
         private int _currentMode = 0;
-        private int _currentPower;
+        private int _currentPower = 1;
 
         // Auto set dependencies.
         private VRCPickup _vrcPickup;
@@ -111,9 +108,9 @@ namespace Azelrack.SizeRay
             _vrcPickup = GetComponent<VRCPickup>();
             _animator = GetComponent<Animator>();
             _animator.SetInteger("SelectedMode", _currentMode);
-            _uiObject.SetActive(false);
             _scannerCamera.SetReplacementShader(_redShader, "");
             UpdateModeDescription();
+            _uiObject.SetActive(false);
         }
 
         private void Update()
