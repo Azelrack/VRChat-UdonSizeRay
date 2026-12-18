@@ -13,13 +13,21 @@ Current features might lock players in resize, cause client crash, etc
 ### Done
 - [X] Point at players of any size even when Udon can't detect collision.
 - [X] Shrink or Grow a target.
+- [X] Steal or Give Size.
 - [X] Estimate target size change without additional network calls.
+- [X] UI to switch between modes and power.
+- [X] Adapt ray size to holder.
 
-### To Do
-
-- [ ] Target size estimate based on real latency between players.
+### To Do (in priority order)
+- [ ] Size transfert uses lag anticipation logic.
+- [ ] Smooth size change when anticipation get synced with real size.
 - [ ] Consent menu.
-- [ ] Tutorial display.
+- [ ] Add periodic communication between ray and target and stop reisizing if communication is lost.
+- [ ] Allow multiple instance of this prefab per world (technically works atm, but with a few quirks).
+- [ ] Target size estimate based on real latency between players.
+- [ ] Disable VFX option.
+- [ ] Ray animation from nose to target (probably a glowing line)
+- [ ] Tutorial display with VR & Desktop controls.
 - [ ] 日本語訳
 
 ### Maybe

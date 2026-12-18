@@ -8,3 +8,4 @@
 - See target size changing live.
 - Anticipate size change latency (it's not perfect, but helps).
 - Automated release pipeline.
+- Adapt ray size to holder.

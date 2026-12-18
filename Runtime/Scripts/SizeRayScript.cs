@@ -536,19 +536,25 @@ namespace Azelrack.SizeRay
 
         #region Buttons
 
-        public void _PowerUp()
+        private void IncrementMode(int increment)
         {
-            _currentPower = Mathf.Clamp(_currentPower + 1, 0, 5);
+            _currentMode = Mathf.Clamp(_currentMode + increment, 0, 5);
             if (_isRayActive && Utilities.IsValid(_target))
                 SendRay();
         }
 
-        public void _PowerDown()
+        private void IncrementPower(int increment)
         {
-            _currentPower = Mathf.Clamp(_currentPower - 1, 0, 5);
+            _currentPower = Mathf.Clamp(_currentPower + increment, 0, 5);
             if (_isRayActive && Utilities.IsValid(_target))
                 SendRay();
         }
+
+        public void _ModeUp() => IncrementPower(1);
+        public void _ModeDown() => IncrementPower(-1);
+
+        public void _PowerUp() => IncrementPower(1);
+        public void _PowerDown() => IncrementPower(-1);
 
         #endregion
     }
