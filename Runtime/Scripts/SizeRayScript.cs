@@ -240,7 +240,7 @@ namespace Azelrack.SizeRay
         public override void OnDrop()
         {
             _uiObject.SetActive(false);
-            if (_holder.isLocal)
+            if (Utilities.IsValid(_holder) && _holder.isLocal)
                 StopRay();
             SetHolder(null);
         }
