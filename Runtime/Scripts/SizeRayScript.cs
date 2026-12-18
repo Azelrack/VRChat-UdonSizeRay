@@ -353,6 +353,10 @@ namespace Azelrack.SizeRay
             var rightFootPos = player.GetBonePosition(HumanBodyBones.RightFoot);
             var secondPos = Vector3.Lerp(leftFootPos, rightFootPos, 0.5f);
 
+            // Support avatars without feet bones
+            if (leftFootPos == Vector3.zero || rightFootPos == Vector3.zero)
+                secondPos = player.GetBonePosition(HumanBodyBones.Hips);
+
             // Get distance between detector and virtual collider
             if (!ClosestPointsOnTwoLines(
                     detectorA, detectorB - detectorA, playerHeadPos, secondPos - playerHeadPos,
