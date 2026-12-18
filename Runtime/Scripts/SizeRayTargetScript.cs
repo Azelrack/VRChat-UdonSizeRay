@@ -7,17 +7,21 @@ namespace Azelrack.SizeRay
 {
     public class SizeRayTargetScript : SizeUdonSharpBehaviour
     {
-        public const float REFRESH_SEC = 0.1f; // 10 times a second
+        /// <summary>
+        /// Controls how much time per second we compute the size.
+        /// </summary>
+        public const float SIZE_CHANGE_RATE_SEC = 0.1f; // 10 times a second
         private double _lastSizeTick = 0;
         private VRCPlayerApi _currentRayUser = null;
         private int _currentMode = 0;
         private int _currentPower = 0;
 
-        private void Update()
+        private void FixedUpdate()
         {
-            if (_currentRayUser == null || Time.time - _lastSizeTick < REFRESH_SEC)
+            // Stays in fixed update to ensure size estimates stays constant for holder.
+            if (_currentRayUser == null || Time.time - _lastSizeTick < SIZE_CHANGE_RATE_SEC)
                 return;
-            if (TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
+            if (_TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
             _lastSizeTick = Time.time;
         }
@@ -40,7 +44,7 @@ namespace Azelrack.SizeRay
             }
         }
 
-        public bool TryGetNewSize(int currentMode, int currentPower, float currentHeight, out float newSize)
+        public bool _TryGetNewSize(int currentMode, int currentPower, float currentHeight, out float newSize)
         {
             newSize = currentHeight;
             switch (currentMode)
@@ -71,7 +75,7 @@ namespace Azelrack.SizeRay
             _currentMode = mode;
             _currentPower = power;
             Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
-            TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
+            _TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
         }
 
         [NetworkCallable]
@@ -79,7 +83,7 @@ namespace Azelrack.SizeRay
         {
             if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == rayUserID)
             {
-                TryPublishDebug($"Received stop ray from #{rayUserID} {_currentRayUser.displayName}");
+                _TryPublishDebug($"Received stop ray from #{rayUserID} {_currentRayUser.displayName}");
                 ForceStop(true);
             }
         }

@@ -45,7 +45,11 @@ namespace Azelrack.SizeRay
         #region Fields
 
         [UdonSynced]
+        private string _guid = new Guid().ToString();
+
+        [UdonSynced]
         private Vector3 _defaultScale;
+
         // User settings
         private int _currentMode = 0;
         private int _currentPower = 1;
@@ -62,7 +66,8 @@ namespace Azelrack.SizeRay
 
         // Size display estimation
         private double _lastSizeTickDisplay = 0;
-        private float _estimatedSize = 0f;
+        private float _targetOriginalSize = -1f;
+        private float _targetEstimatedSize = 0f;
         private float _rayStopped = 0f;
 
         #endregion
@@ -101,8 +106,9 @@ namespace Azelrack.SizeRay
 
         #endregion
 
-        private bool LocalPlayerHolding => _holder != null && _holder.isLocal;
+        private bool IsLocalPlayerHolding => _holder != null && _holder.isLocal;
 
+        public string UID => _guid;
 
         private bool TargetObstructed
         {
@@ -122,10 +128,24 @@ namespace Azelrack.SizeRay
             _uiObject.SetActive(false);
         }
 
+        private void FixedUpdate()
+        {
+            // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
+            // Stays in fixed update to ensure size estimates stays constant with target.
+            if (_target != null
+                && (_isRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
+                && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.SIZE_CHANGE_RATE_SEC
+                && _sizeRayTarget._TryGetNewSize(_currentMode, _currentPower, _targetEstimatedSize, out float newSize))
+            {
+                SetTargetSize(newSize);
+                _lastSizeTickDisplay = Time.time;
+            }
+        }
+
         private void Update()
         {
             // Skip any process if holder is not local player to save resources
-            if (!LocalPlayerHolding)
+            if (!IsLocalPlayerHolding)
                 return;
 
             // Process controls
@@ -136,21 +156,20 @@ namespace Azelrack.SizeRay
             if (Input.GetKeyDown(KeyCode.M))
                 ChangeMode(_currentMode < 1 ? 1 : -1);
 
-            // Target refresh
+            // Target refresh, doesn't need to be in fixed update, we don't care if a frame is missed.
             if (_holder != null && Time.time - _lastTargetRefreshTick > TARGET_REFRESH_RATE)
             {
                 TrySetTarget();
                 _lastTargetRefreshTick = Time.time;
             }
 
-            // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
-            if (_target != null
-                && (_isRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
-                && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.REFRESH_SEC
-                && _sizeRayTarget.TryGetNewSize(_currentMode, _currentPower, _estimatedSize, out float newSize))
+            // During size transfert, smoothly move local player toward the desired size
+            if (_isRayActive && _currentMode == 1 && _targetOriginalSize > 0)
             {
-                SetTargetSize(newSize);
-                _lastSizeTickDisplay = Time.time;
+                var sizeTransfertdiff = _targetOriginalSize - _targetEstimatedSize;
+                var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
+                var heightLerp = Mathf.Lerp(localPlayerHeight, localPlayerHeight + sizeTransfertdiff, Time.deltaTime);
+                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
             }
         }
 
@@ -186,13 +205,13 @@ namespace Azelrack.SizeRay
 
         public override void InputMoveVertical(float value, UdonInputEventArgs args)
         {
-            if (LocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
+            if (IsLocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
                 ChangePower(value < 0 ? -1 : 1);
         }
 
         public override void InputUse(bool value, UdonInputEventArgs args)
         {
-            if (!LocalPlayerHolding)
+            if (!IsLocalPlayerHolding)
                 return;
 
             var rightHandValid = args.handType == HandType.RIGHT && _vrcPickup.currentHand == VRC_Pickup.PickupHand.Right;
@@ -251,13 +270,6 @@ namespace Azelrack.SizeRay
             {
                 var playerSize = player.GetAvatarEyeHeightAsMeters();
                 SetTargetSize(playerSize);
-                if (_isRayActive && _currentMode == 1) // Size steal
-                {
-                    var diff = prevEyeHeightAsMeters - playerSize;
-                    TryPublishDebug($"Size Transfered back {diff}");
-                    var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
-                    Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
-                }
             }
 
             if (player == _holder)
@@ -272,16 +284,18 @@ namespace Azelrack.SizeRay
         {
             if (_holder == null || !_adaptiveSize)
                 return;
-            transform.localScale = _defaultScale * GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
+            transform.localScale = _defaultScale * _GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
         }
 
         private void FireRay()
         {
+            //TODO: Fire ray every second and wire target to stop if it doesn't get updates out of security
             if (_isRayActive || !Utilities.IsValid(_target))
                 return;
             SendRay();
-            TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
+            _TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
             _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
+            _targetOriginalSize = _target.GetAvatarEyeHeightAsMeters();
         }
 
         private void SendRay()
@@ -301,7 +315,7 @@ namespace Azelrack.SizeRay
         {
             if (!_isRayActive || _target == null)
                 return;
-            TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
+            _TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
             _sizeRayTarget.SendCustomNetworkEvent(
                 NetworkEventTarget.All,
                 nameof(_sizeRayTarget.StopRay),
@@ -310,6 +324,7 @@ namespace Azelrack.SizeRay
             );
             _isRayActive = false;
             _rayStopped = Time.time;
+            _targetOriginalSize = -1;
         }
 
         /// <summary>
@@ -364,7 +379,7 @@ namespace Azelrack.SizeRay
                     return false;
             var horizontalDistance = Vector3.Distance(closestPointLine1, closestPointLine2);
             var verticalDistance = ClosestPointOnLineDistance(playerHeadPos, secondPos, closestPointLine2);
-            var sizeRatio = GetSizeRatio(player.GetAvatarEyeHeightAsMeters());
+            var sizeRatio = _GetSizeRatio(player.GetAvatarEyeHeightAsMeters());
 
             var targetInRange = horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
                 && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio;
@@ -463,7 +478,7 @@ namespace Azelrack.SizeRay
                 StopRay();
                 _target = null;
                 _animator.SetBool("HasTarget", false);
-                TryPublishDebug($"Target removed");
+                _TryPublishDebug($"Target removed");
             }
 
             if (Utilities.IsValid(newTarget) && newTarget != _target)
@@ -472,14 +487,14 @@ namespace Azelrack.SizeRay
                 _textTarget.text = newTarget.displayName;
                 SetTargetSize(newTarget.GetAvatarEyeHeightAsMeters());
                 _animator.SetBool("HasTarget", true);
-                TryPublishDebug($"Target set to {newTarget.playerId}");
+                _TryPublishDebug($"Target set to {newTarget.playerId}");
             }
         }
 
         private void SetTargetSize(float size)
         {
             _textTargetSize.text = $"{size:F2}m";
-            _estimatedSize = size;
+            _targetEstimatedSize = size;
         }
 
         private void SetHolder(VRCPlayerApi newHolder)
@@ -502,14 +517,6 @@ namespace Azelrack.SizeRay
             }
         }
 
-        private void ChangeMode(int movement)
-        {
-            _currentMode = Mathf.Clamp(_currentMode + movement, 0, 1);
-            _animator.SetInteger("SelectedMode", _currentMode);
-            _audioSource.Play();
-            UpdateModeDescription();
-        }
-
         private void UpdateModeDescription()
         {
             switch (_currentMode)
@@ -523,42 +530,41 @@ namespace Azelrack.SizeRay
             }
         }
 
-        private void ChangePower(int movement)
+        private void ChangeMode(int increment)
         {
-            _currentPower = Mathf.Clamp(_currentPower + movement, -5, 5);
+            _currentMode = Mathf.Clamp(_currentMode + increment, 0, 1);
+            _animator.SetInteger("SelectedMode", _currentMode);
+            _audioSource.Play();
+            UpdateModeDescription();
+            if (_isRayActive && Utilities.IsValid(_target))
+                SendRay();
+        }
+
+        [RecursiveMethod]
+        private void ChangePower(int increment)
+        {
+            _currentPower = Mathf.Clamp(_currentPower + increment, -5, 5);
             if (_currentPower == 0)
             {
-                ChangePower(movement);
+                ChangePower(increment);
                 return;
             }
             UpdateModeDescription();
             _powerText.text = _currentPower.ToString();
             _audioSource.Play();
+            if (_isRayActive && Utilities.IsValid(_target))
+                SendRay();
         }
 
         #endregion
 
         #region Buttons
 
-        private void IncrementMode(int increment)
-        {
-            _currentMode = Mathf.Clamp(_currentMode + increment, 0, 5);
-            if (_isRayActive && Utilities.IsValid(_target))
-                SendRay();
-        }
+        public void _ModeUp() => ChangeMode(1);
+        public void _ModeDown() => ChangeMode(-1);
 
-        private void IncrementPower(int increment)
-        {
-            _currentPower = Mathf.Clamp(_currentPower + increment, 0, 5);
-            if (_isRayActive && Utilities.IsValid(_target))
-                SendRay();
-        }
-
-        public void _ModeUp() => IncrementPower(1);
-        public void _ModeDown() => IncrementPower(-1);
-
-        public void _PowerUp() => IncrementPower(1);
-        public void _PowerDown() => IncrementPower(-1);
+        public void _PowerUp() => ChangePower(1);
+        public void _PowerDown() => ChangePower(-1);
 
         #endregion
     }
