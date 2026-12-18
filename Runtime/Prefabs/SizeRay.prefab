@@ -1656,16 +1656,13 @@ MonoBehaviour:
     PrefabModifications: []
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 2123111319573208748}
-  _extraLogs: 0
+  _debugLogs: 0
   _referenceSize: 1.7
   _adaptiveSize: 0
-  _maxRange: 1000
-  _debugMode: 0
-  _currentMode: 0
-  _currentPower: 0
-  _leftHandScreenAnchor: {fileID: 0}
-  _rightHandScreenAnchor: {fileID: 0}
-  _uiObject: {fileID: 0}
+  _detectorBlockingLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  _debugGizmos: 0
   _textMode: {fileID: 640435224834141445}
   _textTarget: {fileID: 8561225943484475328}
   _textTargetSize: {fileID: 0}
@@ -1676,6 +1673,7 @@ MonoBehaviour:
   _sizeRayTarget: {fileID: 0}
   _scannerCamera: {fileID: 0}
   _redShader: {fileID: 0}
+  _uiObject: {fileID: 0}
 --- !u!114 &2123111319573208748
 MonoBehaviour:
   m_ObjectHideFlags: 0

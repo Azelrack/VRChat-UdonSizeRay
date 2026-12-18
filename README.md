@@ -17,11 +17,10 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Estimate target size change without additional network calls.
 - [X] UI to switch between modes and power.
 - [X] Adapt ray size to holder.
+- [X] Size transfert uses lag anticipation logic.
+- [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
 
 ### To Do (in priority order)
-- [ ] Size transfert uses lag anticipation logic.
-- [ ] Smooth size change when anticipation get synced with real size.
-- [ ] Consent menu.
 - [ ] Add periodic communication between ray and target and stop reisizing if communication is lost.
 - [ ] Allow multiple instance of this prefab per world (technically works atm, but with a few quirks).
 - [ ] Target size estimate based on real latency between players.

@@ -16,6 +16,10 @@ namespace Azelrack.SizeRay
         private int _currentMode = 0;
         private int _currentPower = 0;
 
+        #region Unity Messages
+
+        private void OnDisable() => ForceStop(true);
+
         private void FixedUpdate()
         {
             // Stays in fixed update to ensure size estimates stays constant for holder.
@@ -25,6 +29,8 @@ namespace Azelrack.SizeRay
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
             _lastSizeTick = Time.time;
         }
+
+        #endregion
 
         private float GetPowerMultiplier(int currentPower)
         {
@@ -95,7 +101,7 @@ namespace Azelrack.SizeRay
         public void ForceStop(bool isInternal)
         {
             if (!isInternal && _currentRayUser != null)
-                Debug.LogError($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change. This should never happen.");
+                Debug.LogWarning($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change. This should never happen.");
             _currentRayUser = null;
             Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }

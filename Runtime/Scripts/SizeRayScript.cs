@@ -74,6 +74,7 @@ namespace Azelrack.SizeRay
 
         #region Customizable Settings
 
+        [Header("--- Size Ray ---")]
         [Tooltip("Adapts the Ray's size to the player currently holding it.")]
         [SerializeField] private bool _adaptiveSize = true;
 
@@ -110,10 +111,20 @@ namespace Azelrack.SizeRay
 
         public string UID => _guid;
 
-        private bool TargetObstructed
+        private bool IsTargetObstructed
         {
             get => _animator.GetBool("IsObstructed");
             set => _animator.SetBool("IsObstructed", value);
+        }
+
+        private bool IsRayActive
+        {
+            get => _isRayActive;
+            set
+            {
+                _animator.SetBool("IsRayActive", value);
+                _isRayActive = value;
+            }
         }
 
         #region Unity Messages
@@ -133,7 +144,7 @@ namespace Azelrack.SizeRay
             // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
             // Stays in fixed update to ensure size estimates stays constant with target.
             if (_target != null
-                && (_isRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
+                && (IsRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
                 && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.SIZE_CHANGE_RATE_SEC
                 && _sizeRayTarget._TryGetNewSize(_currentMode, _currentPower, _targetEstimatedSize, out float newSize))
             {
@@ -164,7 +175,7 @@ namespace Azelrack.SizeRay
             }
 
             // During size transfert, smoothly move local player toward the desired size
-            if (_isRayActive && _currentMode == 1 && _targetOriginalSize > 0)
+            if (IsRayActive && _currentMode == 1 && _targetOriginalSize > 0)
             {
                 var sizeTransfertdiff = _targetOriginalSize - _targetEstimatedSize;
                 var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
@@ -172,6 +183,8 @@ namespace Azelrack.SizeRay
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
             }
         }
+
+        private void OnDisable() => StopRay();
 
         private void OnDrawGizmos()
         {
@@ -253,7 +266,7 @@ namespace Azelrack.SizeRay
             AdaptToHolderSize();
 
             // Auto adjust to left/right handed players
-            _animator.SetBool("LeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
+            _animator.SetBool("IsLeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
         }
 
         public override void OnDrop()
@@ -290,8 +303,9 @@ namespace Azelrack.SizeRay
         private void FireRay()
         {
             //TODO: Fire ray every second and wire target to stop if it doesn't get updates out of security
-            if (_isRayActive || !Utilities.IsValid(_target))
+            if (IsRayActive || !Utilities.IsValid(_target))
                 return;
+            _animator.SetBool("IsCharging", true);
             SendRay();
             _TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
             _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
@@ -308,13 +322,14 @@ namespace Azelrack.SizeRay
                 _holder.playerId,
                 _target.playerId
             );
-            _isRayActive = true;
+            IsRayActive = true;
         }
 
         private void StopRay()
         {
-            if (!_isRayActive || _target == null)
+            if (!IsRayActive || _target == null)
                 return;
+            _animator.SetBool("IsCharging", false);
             _TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
             _sizeRayTarget.SendCustomNetworkEvent(
                 NetworkEventTarget.All,
@@ -322,7 +337,7 @@ namespace Azelrack.SizeRay
                 _holder.playerId,
                 _target.playerId
             );
-            _isRayActive = false;
+            IsRayActive = false;
             _rayStopped = Time.time;
             _targetOriginalSize = -1;
         }
@@ -385,12 +400,12 @@ namespace Azelrack.SizeRay
                 && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio;
             if (!targetInRange)
             {
-                TargetObstructed = false;
+                IsTargetObstructed = false;
                 return false;
             }
 
             var targetVisible = IsPointVisible(closestPointLine2);
-            TargetObstructed = !player.isLocal && !targetVisible;
+            IsTargetObstructed = !player.isLocal && !targetVisible;
 
             // Test both vertical and horizontal distance, plus draw a raycast to check if the point is not hidden behind environment.
             return targetInRange && targetVisible;
@@ -510,7 +525,7 @@ namespace Azelrack.SizeRay
             }
             else
             {
-                if (_isRayActive)
+                if (IsRayActive)
                     StopRay();
                 _holder = null;
                 _textUser.text = "NO USER";
@@ -536,7 +551,7 @@ namespace Azelrack.SizeRay
             _animator.SetInteger("SelectedMode", _currentMode);
             _audioSource.Play();
             UpdateModeDescription();
-            if (_isRayActive && Utilities.IsValid(_target))
+            if (IsRayActive && Utilities.IsValid(_target))
                 SendRay();
         }
 
@@ -552,7 +567,7 @@ namespace Azelrack.SizeRay
             UpdateModeDescription();
             _powerText.text = _currentPower.ToString();
             _audioSource.Play();
-            if (_isRayActive && Utilities.IsValid(_target))
+            if (IsRayActive && Utilities.IsValid(_target))
                 SendRay();
         }
 

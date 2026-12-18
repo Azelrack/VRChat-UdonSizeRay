@@ -7,5 +7,6 @@
 - Shrink or Grow a target.
 - See target size changing live.
 - Anticipate size change latency (it's not perfect, but helps).
+- Use size latency size prediction to keep size transferts smooth.
 - Automated release pipeline.
 - Adapt ray size to holder.
