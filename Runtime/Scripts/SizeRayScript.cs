@@ -44,6 +44,8 @@ namespace Azelrack.SizeRay
 
         #region Fields
 
+        [UdonSynced]
+        private Vector3 _defaultScale;
         // User settings
         private int _currentMode = 0;
         private int _currentPower = 1;
@@ -67,9 +69,8 @@ namespace Azelrack.SizeRay
 
         #region Customizable Settings
 
-        [Tooltip("Adapts the Ray's size to the player's.")]
-        //TODO: Adapt the ray's size to current user
-        [SerializeField] private bool _adaptiveSize;
+        [Tooltip("Adapts the Ray's size to the player currently holding it.")]
+        [SerializeField] private bool _adaptiveSize = true;
 
         [SerializeField] private LayerMask _detectorBlockingLayers;
 
@@ -226,6 +227,12 @@ namespace Azelrack.SizeRay
             if (_vrcPickup.currentPlayer.isLocal)
                 SetHolder(_vrcPickup.currentPlayer);
 
+            // First pickup will define sync defaults
+            Networking.SetOwner(_vrcPickup.currentPlayer, gameObject);
+            if (_defaultScale == Vector3.zero)
+                _defaultScale = transform.localScale;
+            AdaptToHolderSize();
+
             // Auto adjust to left/right handed players
             _animator.SetBool("LeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
         }
@@ -252,11 +259,21 @@ namespace Azelrack.SizeRay
                     Networking.LocalPlayer.SetAvatarEyeHeightByMeters(localPlayerHeight + diff);
                 }
             }
+
+            if (player == _holder)
+                AdaptToHolderSize();
         }
 
         #endregion
 
         #region Methods
+
+        private void AdaptToHolderSize()
+        {
+            if (_holder == null || !_adaptiveSize)
+                return;
+            transform.localScale = _defaultScale * GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
+        }
 
         private void FireRay()
         {
