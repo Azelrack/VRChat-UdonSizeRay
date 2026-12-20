@@ -45,9 +45,6 @@ namespace Azelrack.SizeRay
         #region Fields
 
         [UdonSynced]
-        private string _guid = new Guid().ToString();
-
-        [UdonSynced]
         private Vector3 _defaultScale;
 
         // User settings
@@ -108,8 +105,6 @@ namespace Azelrack.SizeRay
         #endregion
 
         private bool IsLocalPlayerHolding => _holder != null && _holder.isLocal;
-
-        public string UID => _guid;
 
         private bool IsTargetObstructed
         {
@@ -259,10 +254,6 @@ namespace Azelrack.SizeRay
             if (_vrcPickup.currentPlayer.isLocal)
                 SetHolder(_vrcPickup.currentPlayer);
 
-            // First pickup will define sync defaults
-            Networking.SetOwner(_vrcPickup.currentPlayer, gameObject);
-            if (_defaultScale == Vector3.zero)
-                _defaultScale = transform.localScale;
             AdaptToHolderSize();
 
             // Auto adjust to left/right handed players
@@ -287,6 +278,19 @@ namespace Azelrack.SizeRay
 
             if (player == _holder)
                 AdaptToHolderSize();
+        }
+
+        public override void OnPlayerJoined(VRCPlayerApi player)
+        {
+            if (!Utilities.IsValid(player) || !!Networking.IsOwner(gameObject))
+                return;
+            OnFirstPlayerConnected(player);
+        }
+
+        private void OnFirstPlayerConnected(VRCPlayerApi player)
+        {
+            if (_defaultScale == Vector3.zero)
+                _defaultScale = transform.localScale;
         }
 
         #endregion
