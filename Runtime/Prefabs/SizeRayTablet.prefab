@@ -2210,6 +2210,7 @@ MonoBehaviour:
   _udonSharpBackingUdonBehaviour: {fileID: 8452024256201481186}
   _debugLogs: 0
   _referenceSize: 1.7
+  _sizeRayScript: {fileID: 174997234182533714}
 --- !u!114 &8452024256201481186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3877,15 +3878,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
       insertIndex: -1
+      addedObject: {fileID: 9008246879892198424}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
+        type: 3}
+      insertIndex: -1
       addedObject: {fileID: 3766456729217796373}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2751140839284627420}
-    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 9008246879892198424}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2b9f24288ecf94245b09e31392409535,
         type: 3}
       insertIndex: -1

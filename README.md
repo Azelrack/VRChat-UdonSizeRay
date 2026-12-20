@@ -19,14 +19,16 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Adapt ray size to holder.
 - [X] Size transfert uses lag anticipation logic.
 - [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
+- [X] Disable SFX option.
+- [X] Allow multiple instance of this prefab per world.
 
 ### To Do (in priority order)
-- [ ] Add periodic communication between ray and target and stop reisizing if communication is lost.
-- [ ] Allow multiple instance of this prefab per world (technically works atm, but with a few quirks).
+- [ ] Add periodic communication between ray and target and stop resizing if communication is lost.
 - [ ] Target size estimate based on real latency between players.
-- [ ] Disable VFX option.
 - [ ] Ray animation from nose to target (probably a glowing line)
 - [ ] Tutorial display with VR & Desktop controls.
+- [ ] Show instance Max/Min height if enforced.
+- [ ] Disable VFX option.
 - [ ] 日本語訳
 
 ### Maybe

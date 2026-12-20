@@ -1,20 +1,37 @@
 ﻿using Azelrack.CommonTools;
+using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
 
 namespace Azelrack.SizeRay
 {
+    /// <summary>
+    /// This script controls the scaling from the ray's target logic.
+    /// It is executed by the local player, as only the local player can manage its own size.
+    /// </summary>
     public class SizeRayTargetScript : SizeUdonSharpBehaviour
     {
         /// <summary>
         /// Controls how much time per second we compute the size.
         /// </summary>
         public const float SIZE_CHANGE_RATE_SEC = 0.1f; // 10 times a second
+
+        #region Fields
+
+        [UdonSynced]
+        private bool _worldAllowsScaling;
+
+        [Header("--- Dependency ---")]
+        [SerializeField]
+        private SizeRayScript _sizeRayScript;
+
         private double _lastSizeTick = 0;
         private VRCPlayerApi _currentRayUser = null;
         private int _currentMode = 0;
         private int _currentPower = 0;
+
+        #endregion
 
         #region Unity Messages
 
@@ -31,6 +48,12 @@ namespace Azelrack.SizeRay
         }
 
         #endregion
+
+        protected override void OnFirstPlayerConnected(VRCPlayerApi player)
+        {
+            base.OnFirstPlayerConnected(player);
+            _worldAllowsScaling = player.GetManualAvatarScalingAllowed();
+        }
 
         private float GetPowerMultiplier(int currentPower)
         {
@@ -80,7 +103,9 @@ namespace Azelrack.SizeRay
             _currentRayUser = VRCPlayerApi.GetPlayerById(rayUserID);
             _currentMode = mode;
             _currentPower = power;
-            Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
+
+            if (_worldAllowsScaling)
+                Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
             _TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
         }
 
@@ -103,7 +128,8 @@ namespace Azelrack.SizeRay
             if (!isInternal && _currentRayUser != null)
                 Debug.LogWarning($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change. This should never happen.");
             _currentRayUser = null;
-            Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
+            if (_worldAllowsScaling)
+                Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }
     }
 }

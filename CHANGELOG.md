@@ -10,3 +10,4 @@
 - Use size latency size prediction to keep size transferts smooth.
 - Automated release pipeline.
 - Adapt ray size to holder.
+- Respect world's scaling settings allowance.

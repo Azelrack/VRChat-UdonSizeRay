@@ -3,6 +3,7 @@ using Azelrack.CommonTools;
 using TMPro;
 using UdonSharp;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using VRC.SDK3.Components;
 using VRC.SDKBase;
@@ -71,10 +72,11 @@ namespace Azelrack.SizeRay
 
         #region Customizable Settings
 
-        [Header("--- Size Ray ---")]
+        [Header("--- Size Ray Config ---")]
         [Tooltip("Adapts the Ray's size to the player currently holding it.")]
         [SerializeField] private bool _adaptiveSize = true;
 
+        [Tooltip("Select the layers that will block ray targetting. If no layer is selected, the ray will be able to target players through walls.")]
         [SerializeField] private LayerMask _detectorBlockingLayers;
 
         [Header("--- Debug ---")]
@@ -280,14 +282,7 @@ namespace Azelrack.SizeRay
                 AdaptToHolderSize();
         }
 
-        public override void OnPlayerJoined(VRCPlayerApi player)
-        {
-            if (!Utilities.IsValid(player) || !!Networking.IsOwner(gameObject))
-                return;
-            OnFirstPlayerConnected(player);
-        }
-
-        private void OnFirstPlayerConnected(VRCPlayerApi player)
+        protected override void OnFirstPlayerConnected(VRCPlayerApi player)
         {
             if (_defaultScale == Vector3.zero)
                 _defaultScale = transform.localScale;
