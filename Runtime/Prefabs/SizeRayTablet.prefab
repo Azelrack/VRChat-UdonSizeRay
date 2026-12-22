@@ -1065,7 +1065,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: PowerDown
+          m_StringArgument: _PowerDown
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!1 &3800388948429472715
@@ -3385,7 +3385,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: PowerUp
+          m_StringArgument: _PowerUp
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!1 &8528892020700376291
@@ -4073,7 +4073,7 @@ MonoBehaviour:
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
-  _syncMethod: 2
+  _syncMethod: 3
   serializedProgramAsset: {fileID: 11400000, guid: 33ca55dfab50b954c9c62a5877d5beaa,
     type: 2}
   programSource: {fileID: 11400000, guid: 2c732e8d8fcab4d4fb6eda1be0fec014, type: 2}

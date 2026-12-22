@@ -12,6 +12,7 @@ namespace Azelrack.SizeRay
 {
     [RequireComponent(typeof(VRCPickup))]
     [RequireComponent(typeof(Animator))]
+    [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class SizeRayScript : SizeUdonSharpBehaviour
     {
         #region Constants
@@ -269,6 +270,7 @@ namespace Azelrack.SizeRay
 
             // Auto adjust to left/right handed players
             _animator.SetBool("IsLeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
+            _animator.SetBool("IsInHand", true);
         }
 
         public override void OnDrop()
@@ -277,6 +279,7 @@ namespace Azelrack.SizeRay
             if (Utilities.IsValid(_holder) && _holder.isLocal)
                 StopRay();
             SetHolder(null);
+            _animator.SetBool("IsInHand", false);
         }
 
         public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
@@ -289,6 +292,12 @@ namespace Azelrack.SizeRay
 
             if (player == _holder)
                 AdaptToHolderSize();
+        }
+
+        public override void OnPlayerJoined(VRCPlayerApi player)
+        {
+            base.OnPlayerJoined(player);
+            RequestSerialization();
         }
 
         protected override void OnFirstPlayerConnected(VRCPlayerApi player)

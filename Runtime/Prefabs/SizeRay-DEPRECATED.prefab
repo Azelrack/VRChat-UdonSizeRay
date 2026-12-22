@@ -1459,7 +1459,7 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 4abb1804896ad924f97982a702513fc4,
         type: 3}
       propertyPath: m_Name
-      value: SizeRay
+      value: SizeRay-DEPRECATED
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 4abb1804896ad924f97982a702513fc4,
         type: 3}
@@ -1694,7 +1694,7 @@ MonoBehaviour:
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
-  _syncMethod: 2
+  _syncMethod: 3
   serializedProgramAsset: {fileID: 11400000, guid: 33ca55dfab50b954c9c62a5877d5beaa,
     type: 2}
   programSource: {fileID: 11400000, guid: 2c732e8d8fcab4d4fb6eda1be0fec014, type: 2}
