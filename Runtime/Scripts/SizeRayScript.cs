@@ -2,8 +2,6 @@ using System;
 using Azelrack.CommonTools;
 using TMPro;
 using UdonSharp;
-using UnityEditor;
-using UnityEditor.Build;
 using UnityEngine;
 using VRC.SDK3.Components;
 using VRC.SDKBase;
@@ -29,6 +27,12 @@ namespace Azelrack.SizeRay
         /// Whatever you do to this value, the maximum will be limited player's framerate.
         /// </summary>
         private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
+
+        /// <summary>
+        /// How often we will send a network event to tell target the ray is still active.
+        /// Security to avoid for the target to stay stuck in scaling in case of network issues/missed event.
+        /// </summary>
+        private const float NETWORK_REFRESH_RATE = 1f; // Every 1 sec
 
         /// <summary>
         /// Represents the width of the simulated collider.
@@ -67,6 +71,7 @@ namespace Azelrack.SizeRay
         private float _targetOriginalSize = -1f;
         private float _targetEstimatedSize = 0f;
         private float _rayStopped = 0f;
+        private float _lastSentRay;
 
         #endregion
 
@@ -124,6 +129,7 @@ namespace Azelrack.SizeRay
             }
         }
 
+
         #region Unity Messages
 
         private void Start()
@@ -179,6 +185,9 @@ namespace Azelrack.SizeRay
                 var heightLerp = Mathf.Lerp(localPlayerHeight, localPlayerHeight + sizeTransfertdiff, Time.deltaTime);
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
             }
+
+            if (IsRayActive && Time.time - _lastSentRay >= NETWORK_REFRESH_RATE && Utilities.IsValid(_target))
+                SendRay();
         }
 
         private void OnDisable() => StopRay();
@@ -285,7 +294,10 @@ namespace Azelrack.SizeRay
         protected override void OnFirstPlayerConnected(VRCPlayerApi player)
         {
             if (_defaultScale == Vector3.zero)
+            {
                 _defaultScale = transform.localScale;
+                _PublishDebug($"Ray default scale:{_defaultScale}");
+            }
         }
 
         #endregion
@@ -322,6 +334,7 @@ namespace Azelrack.SizeRay
                 _target.playerId
             );
             IsRayActive = true;
+            _lastSentRay = Time.time;
         }
 
         private void StopRay()

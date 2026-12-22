@@ -21,13 +21,13 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
 - [X] Disable SFX option.
 - [X] Allow multiple instance of this prefab per world.
+- [X] Periodic communication between ray and target and stop resizing if communication is lost.
 
 ### To Do (in priority order)
-- [ ] Add periodic communication between ray and target and stop resizing if communication is lost.
-- [ ] Target size estimate based on real latency between players.
+- [ ] Show instance Max/Min height if enforced.
 - [ ] Ray animation from nose to target (probably a glowing line)
 - [ ] Tutorial display with VR & Desktop controls.
-- [ ] Show instance Max/Min height if enforced.
+- [ ] Target size estimate based on real latency between players.
 - [ ] Disable VFX option.
 - [ ] 日本語訳
 

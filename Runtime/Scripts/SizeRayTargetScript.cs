@@ -30,6 +30,7 @@ namespace Azelrack.SizeRay
         private VRCPlayerApi _currentRayUser = null;
         private int _currentMode = 0;
         private int _currentPower = 0;
+        private float _lastReceivedRay;
 
         #endregion
 
@@ -45,6 +46,14 @@ namespace Azelrack.SizeRay
             if (_TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
             _lastSizeTick = Time.time;
+        }
+
+        private void Update()
+        {
+            // Ray sends events every 1 sec, if we did not received a stop ray event in the last 2 sec,
+            // we consider there might be a network issue and stop the ray effect to avoid target to get stuck resizing.
+            if (_currentRayUser != null && Time.time -_lastReceivedRay > 2f)
+                ForceStop(false);
         }
 
         #endregion
@@ -92,7 +101,6 @@ namespace Azelrack.SizeRay
                 StopRay(_currentRayUser.playerId, Networking.LocalPlayer.playerId);
         }
 
-
         [NetworkCallable]
         public void ReceiveRay(int mode, int power, int rayUserID, int targetID)
         {
@@ -103,6 +111,7 @@ namespace Azelrack.SizeRay
             _currentRayUser = VRCPlayerApi.GetPlayerById(rayUserID);
             _currentMode = mode;
             _currentPower = power;
+            _lastReceivedRay = Time.time;
 
             if (_worldAllowsScaling)
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
@@ -126,9 +135,12 @@ namespace Azelrack.SizeRay
         public void ForceStop(bool isInternal)
         {
             if (!isInternal && _currentRayUser != null)
-                Debug.LogWarning($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change. This should never happen.");
+                Debug.LogWarning($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change, "+
+                 "probably caused by a network issue.");
             _currentRayUser = null;
-            if (_worldAllowsScaling)
+
+            // Checking if local player is valid to avoid creating errors when local player is leaving and world unloads them.
+            if (_worldAllowsScaling && Utilities.IsValid(Networking.LocalPlayer))
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }
     }
