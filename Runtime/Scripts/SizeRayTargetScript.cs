@@ -20,7 +20,9 @@ namespace Azelrack.SizeRay
         #region Fields
 
         [UdonSynced]
-        private bool _worldAllowsScaling;
+        private bool _playerCanRescale;
+
+        private bool _scriptChangedScalingAllowed = false;
 
         [Header("--- Dependency ---")]
         [SerializeField]
@@ -61,7 +63,7 @@ namespace Azelrack.SizeRay
         protected override void OnFirstPlayerConnected(VRCPlayerApi player)
         {
             base.OnFirstPlayerConnected(player);
-            _worldAllowsScaling = player.GetManualAvatarScalingAllowed();
+            _playerCanRescale = player.GetManualAvatarScalingAllowed();
         }
 
         private float GetPowerMultiplier(int currentPower)
@@ -119,8 +121,11 @@ namespace Azelrack.SizeRay
             _currentPower = power;
             _lastReceivedRay = Time.time;
 
-            if (_worldAllowsScaling)
+            if (_playerCanRescale)
+            {
+                _scriptChangedScalingAllowed = true;
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
+            }
             _TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
         }
 
@@ -146,8 +151,11 @@ namespace Azelrack.SizeRay
             _currentRayUser = null;
 
             // Checking if local player is valid to avoid creating errors when local player is leaving and world unloads them.
-            if (_worldAllowsScaling && Utilities.IsValid(Networking.LocalPlayer))
+            if (_playerCanRescale && Utilities.IsValid(Networking.LocalPlayer) && _scriptChangedScalingAllowed)
+            {
+                _scriptChangedScalingAllowed = false;
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
+            }
         }
     }
 }
