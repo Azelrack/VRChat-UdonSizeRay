@@ -12,7 +12,7 @@ namespace Azelrack.SizeRay
 {
     [RequireComponent(typeof(VRCPickup))]
     [RequireComponent(typeof(Animator))]
-    [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+    [UdonBehaviourSyncMode(BehaviourSyncMode.Continuous)]
     public class SizeRayScript : SizeUdonSharpBehaviour
     {
         #region Constants
@@ -292,12 +292,6 @@ namespace Azelrack.SizeRay
 
             if (player == _holder)
                 AdaptToHolderSize();
-        }
-
-        public override void OnPlayerJoined(VRCPlayerApi player)
-        {
-            base.OnPlayerJoined(player);
-            RequestSerialization();
         }
 
         protected override void OnFirstPlayerConnected(VRCPlayerApi player)
