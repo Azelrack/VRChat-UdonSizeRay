@@ -5,7 +5,6 @@
         "UdonSharp.Runtime",
         "Unity.TextMeshPro",
         "VRC.Udon",
-        "VRC.Udon.Editor",
         "VRC.SDKBase",
         "Azelrack.CommonTools"
     ],
