@@ -237,7 +237,9 @@ namespace Azelrack.SizeRay
         {
             if (IsLocalPlayerHolding
                 && Math.Abs(value) > INPUT_THRESHOLD
-                && Time.time - _lastVrVerticalInput > VERTICAL_INPUT_POWER_SPEED)
+                && Time.time - _lastVrVerticalInput > VERTICAL_INPUT_POWER_SPEED
+                && Utilities.IsValid(Networking.LocalPlayer)
+                && Networking.LocalPlayer.IsUserInVR())
             {
                 _lastVrVerticalInput = Time.time;
                 ChangePower(value < 0 ? -1 : 1);
