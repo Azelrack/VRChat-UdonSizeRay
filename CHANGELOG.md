@@ -1,6 +1,6 @@
 # Changelog
 
-## Next Release
+## 0.1.0
 ### New
 - Size Ray model.
 - Detect when Size Ray is aimed at a player, even if they're gigantic.
@@ -13,3 +13,4 @@
 - Respect world's scaling settings allowance.
 - Periodic communication between ray and target and stop resizing if communication is lost.
 - Screen adapts to left & right handed people.
+- Targets can't resize when the ray is used on them.

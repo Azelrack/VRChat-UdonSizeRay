@@ -29,11 +29,12 @@ Current features might lock players in resize, cause client crash, etc
 - [ ] Ray animation from nose to target (probably a glowing line)
 - [ ] Tutorial display with VR & Desktop controls.
 - [ ] Target size estimate based on real latency between players.
+- [ ] Show obstructing environment on the screen.
 - [ ] Disable VFX option.
 - [ ] 日本語訳
 
 ### Maybe
-- [ ] Size lock (opt-in).
+- [ ] Size lock.
 
 **I am actively working on it and a first alpha release should be in december!**
 

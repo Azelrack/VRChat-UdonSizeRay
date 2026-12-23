@@ -166,10 +166,11 @@ namespace Azelrack.SizeRay
             if (!IsLocalPlayerHolding)
                 return;
 
-            // Process controls
-            if (Input.GetAxis("Mouse ScrollWheel") > 0f)
+            // Process desktop controls
+            var mouseWheel = Input.GetAxis("Mouse ScrollWheel");
+            if (mouseWheel > 0f)
                 ChangePower(1);
-            else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
+            else if (mouseWheel < 0f)
                 ChangePower(-1);
             if (Input.GetKeyDown(KeyCode.M))
                 ChangeMode(_currentMode < 1 ? 1 : -1);
@@ -299,6 +300,7 @@ namespace Azelrack.SizeRay
 
         protected override void OnFirstPlayerConnected(VRCPlayerApi player)
         {
+            base.OnFirstPlayerConnected(player);
             if (_defaultScale == Vector3.zero)
             {
                 _defaultScale = transform.localScale;
@@ -534,7 +536,7 @@ namespace Azelrack.SizeRay
         {
             if (Utilities.IsValid(newHolder))
             {
-                if (_holder == null || _holder == newHolder)
+                if (_holder == null || _holder != newHolder)
                 {
                     Networking.SetOwner(newHolder, gameObject);
                     _holder = newHolder;
