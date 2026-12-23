@@ -236,16 +236,16 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 743241796307611298}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8414240868173493827}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 2, y: 53}
-  m_SizeDelta: {x: 0, y: 50}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: 66}
+  m_SizeDelta: {x: 1000, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1625899786757370163
 CanvasRenderer:
@@ -275,11 +275,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Disclaimer: This is an asset under development, expect heavy CPU usage
-    in instances with a lot of people.
+  m_text: 'Under development, expect heavy CPU use in instances with a lot of people.
 
-    In case of scaling issue just drop the
-    ray, it will stop any activity.'
+    In
+    case of issue, drop the ray, it will stop any activity.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: df88e92902f930e4599fa49e9047ae6a, type: 2}
   m_sharedMaterial: {fileID: 8922499147006916581, guid: df88e92902f930e4599fa49e9047ae6a,
@@ -4042,6 +4041,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 2049
   _debugGizmos: 0
+  _forceLeftHandDisplay: 0
   _textMode: {fileID: 7615479544247763697}
   _textTarget: {fileID: 8251711401929941990}
   _textTargetSize: {fileID: 297012476699276222}
@@ -4073,7 +4073,7 @@ MonoBehaviour:
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
-  _syncMethod: 3
+  _syncMethod: 2
   serializedProgramAsset: {fileID: 11400000, guid: 33ca55dfab50b954c9c62a5877d5beaa,
     type: 2}
   programSource: {fileID: 11400000, guid: 2c732e8d8fcab4d4fb6eda1be0fec014, type: 2}

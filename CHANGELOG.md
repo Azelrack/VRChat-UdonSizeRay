@@ -12,3 +12,4 @@
 - Adapt ray size to holder.
 - Respect world's scaling settings allowance.
 - Periodic communication between ray and target and stop resizing if communication is lost.
+- Screen adapts to left & right handed people.
