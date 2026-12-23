@@ -565,6 +565,10 @@ namespace Azelrack.SizeRay
 
         private void ChangeMode(int increment)
         {
+            var newMode = Mathf.Clamp(_currentMode + increment, 0, 1);
+            if (newMode == _currentMode)
+                return;
+
             _currentMode = Mathf.Clamp(_currentMode + increment, 0, 1);
             _animator.SetInteger("SelectedMode", _currentMode);
             _audioSource.Play();
@@ -573,15 +577,15 @@ namespace Azelrack.SizeRay
                 SendRay();
         }
 
-        [RecursiveMethod]
         private void ChangePower(int increment)
         {
-            _currentPower = Mathf.Clamp(_currentPower + increment, -5, 5);
-            if (_currentPower == 0)
-            {
-                ChangePower(increment);
+            var newPower = Mathf.Clamp(_currentPower + increment, -5, 5);
+            if (newPower == 0)
+                newPower += increment;
+            if (_currentPower == newPower)
                 return;
-            }
+
+            _currentPower = newPower;
             UpdateModeDescription();
             _powerText.text = _currentPower.ToString();
             _audioSource.Play();
