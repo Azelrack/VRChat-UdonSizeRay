@@ -97,7 +97,7 @@ namespace Azelrack.SizeRay
 
         public override void OnPlayerLeft(VRCPlayerApi player)
         {
-            if (player == _currentRayUser)
+            if (player == _currentRayUser && Utilities.IsValid(Networking.LocalPlayer))
                 StopRay(_currentRayUser.playerId, Networking.LocalPlayer.playerId);
         }
 
@@ -108,7 +108,13 @@ namespace Azelrack.SizeRay
                 return;
             if (_currentRayUser != null && _currentRayUser.playerId != rayUserID)
                 StopRay(_currentRayUser.playerId, targetID);
-            _currentRayUser = VRCPlayerApi.GetPlayerById(rayUserID);
+
+            // Check user validity in case they left/crashed in the meantime after firing.
+            var rayUser = VRCPlayerApi.GetPlayerById(rayUserID);
+            if (!Utilities.IsValid(rayUser))
+                return;
+
+            _currentRayUser = rayUser;
             _currentMode = mode;
             _currentPower = power;
             _lastReceivedRay = Time.time;
