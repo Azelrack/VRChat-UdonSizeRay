@@ -92,6 +92,9 @@ namespace Azelrack.SizeRay
         private Vector3 _closestPointB;
         private Vector3 _closestPointC;
 
+        [Tooltip("Only used to debug the left hand in editor, do not check this for your world.")]
+        [SerializeField] private bool _forceLeftHandDisplay = false;
+
         #endregion
 
         #region Dependencies
@@ -269,7 +272,7 @@ namespace Azelrack.SizeRay
             AdaptToHolderSize();
 
             // Auto adjust to left/right handed players
-            _animator.SetBool("IsLeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left);
+            _animator.SetBool("IsLeftHanded", _vrcPickup.currentHand == VRC_Pickup.PickupHand.Left || _forceLeftHandDisplay);
             _animator.SetBool("IsInHand", true);
         }
 
