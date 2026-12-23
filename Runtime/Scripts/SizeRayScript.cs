@@ -427,7 +427,9 @@ namespace Azelrack.SizeRay
                     return false;
             var horizontalDistance = Vector3.Distance(closestPointLine1, closestPointLine2);
             var verticalDistance = ClosestPointOnLineDistance(playerHeadPos, secondPos, closestPointLine2);
-            var sizeRatio = _GetSizeRatio(player.GetAvatarEyeHeightAsMeters());
+
+            // We don't want small players to have impossible to target bounds
+            var sizeRatio = Mathf.Max(_GetSizeRatio(player.GetAvatarEyeHeightAsMeters()), 0.25f);
 
             var targetInRange = horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
                 && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio;
