@@ -25,9 +25,9 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Screen adapts to left & right handed people.
 
 ### To Do (in priority order)
+- [ ] Tutorial display with VR & Desktop controls.
 - [ ] Show instance Max/Min height if enforced.
 - [ ] Ray animation from nose to target (probably a glowing line)
-- [ ] Tutorial display with VR & Desktop controls.
 - [ ] Target size estimate based on real latency between players.
 - [ ] Show obstructing environment on the screen.
 - [ ] Disable VFX option.
@@ -35,6 +35,9 @@ Current features might lock players in resize, cause client crash, etc
 
 ### Maybe
 - [ ] Size lock.
+
+### Known issues
+- Can't shrink player beneath 2cm (probably too slow to notice).
 
 **I am actively working on it and a first alpha release should be in december!**
 

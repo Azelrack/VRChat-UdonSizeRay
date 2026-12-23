@@ -30,6 +30,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4801058348413307349}
+  - {fileID: 1672107710209266773}
   - {fileID: 4265341173066498759}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -695,15 +696,11 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: ca5eb0e274a5e21418965ea014e0ec9c,
         type: 3}
       propertyPath: m_Name
-      value: SizeRayCrate
+      value: SizeRay Crate
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: ca5eb0e274a5e21418965ea014e0ec9c,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1672107710209266773}
+    m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ca5eb0e274a5e21418965ea014e0ec9c, type: 3}
 --- !u!4 &4265341173066498759 stripped
@@ -984,7 +981,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 4265341173066498759}
+    m_TransformParent: {fileID: 1547587654264078495}
     m_Modifications:
     - target: {fileID: 174997234182533714, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
@@ -1011,17 +1008,17 @@ PrefabInstance:
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 1.444
       objectReference: {fileID: 0}
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0.439
       objectReference: {fileID: 0}
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.0198
+      value: 0.16620001
       objectReference: {fileID: 0}
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
@@ -1031,12 +1028,12 @@ PrefabInstance:
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.5
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.5
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6538337572261196854, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}

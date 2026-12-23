@@ -46,6 +46,11 @@ namespace Azelrack.SizeRay
         /// </summary>
         private const float VRC_BASE_LATENCY = 0.5f;
 
+        /// <summary>
+        /// Speed at which we increase/decrease power when player keeps stick up/down.
+        /// </summary>
+        private const float VERTICAL_INPUT_POWER_SPEED = 0.25f;
+
         #endregion
 
         #region Fields
@@ -56,6 +61,7 @@ namespace Azelrack.SizeRay
         // User settings
         private int _currentMode = 0;
         private int _currentPower = 1;
+        private float _lastVrVerticalInput;
 
         // Auto set dependencies.
         private VRCPickup _vrcPickup;
@@ -227,10 +233,17 @@ namespace Azelrack.SizeRay
 
         #region Udon Events
 
-        public override void InputMoveVertical(float value, UdonInputEventArgs args)
+        public override void InputLookVertical(float value, UdonInputEventArgs args)
         {
-            if (IsLocalPlayerHolding && args.handType == HandType.RIGHT && Math.Abs(value) > INPUT_THRESHOLD)
+            if (IsLocalPlayerHolding
+                && Math.Abs(value) > INPUT_THRESHOLD
+                && Time.time - _lastVrVerticalInput > VERTICAL_INPUT_POWER_SPEED)
+            {
+                _lastVrVerticalInput = Time.time;
                 ChangePower(value < 0 ? -1 : 1);
+            }
+            if (IsLocalPlayerHolding && value == 0 && _lastTargetRefreshTick > 0)
+                _lastTargetRefreshTick = 0;
         }
 
         public override void InputUse(bool value, UdonInputEventArgs args)
