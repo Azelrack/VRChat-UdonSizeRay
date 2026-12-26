@@ -106,6 +106,8 @@ namespace Azelrack.SizeRay
         #region Dependencies
 
         [Header("--- Dependencies ---")]
+        [SerializeField] private Transform _respawnTransform;
+
         [SerializeField] private TMP_Text _textMode;
         [SerializeField] private TMP_Text _textTarget;
         [SerializeField] private TMP_Text _textTargetSize;
@@ -610,6 +612,18 @@ namespace Azelrack.SizeRay
             _audioSource.Play();
             if (IsRayActive && Utilities.IsValid(_target))
                 SendRay();
+        }
+
+        public void _Respawn()
+        {
+            if (_respawnTransform == null)
+            {
+                Debug.LogWarning($"Size ray has no {nameof(_respawnTransform)}");
+                return;
+            }
+            transform.position = _respawnTransform.position;
+            transform.rotation = _respawnTransform.rotation;
+            transform.localScale = _defaultScale;
         }
 
         #endregion

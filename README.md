@@ -27,11 +27,14 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Increase refresh rate on target side to at least 30hz.
 
 ### To Do (in priority order)
+- [ ] Self mode.
+- [ ] Adapt screen tilt to player mode (VR/Desktop), or make it follow the player's head.
 - [ ] Tutorial display with VR & Desktop controls.
 - [ ] Show instance Max/Min height if enforced.
 - [ ] Ray animation from nose to target (probably a glowing line)
 - [ ] Target size estimate based on real latency between players.
 - [ ] Show obstructing environment on the screen.
+- [ ] Shader transparency.
 - [ ] Disable VFX option.
 - [ ] 日本語訳
 
