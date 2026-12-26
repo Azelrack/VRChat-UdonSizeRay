@@ -27,6 +27,7 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Increase refresh rate on target side to at least 30hz.
 
 ### To Do (in priority order)
+- [ ] Increase SFX volume, it's too low ingame.
 - [ ] Self mode.
 - [ ] Adapt screen tilt to player mode (VR/Desktop), or make it follow the player's head.
 - [ ] Tutorial display with VR & Desktop controls.
