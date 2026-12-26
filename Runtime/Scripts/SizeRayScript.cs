@@ -598,7 +598,7 @@ namespace Azelrack.SizeRay
 
         private void ChangePower(int increment)
         {
-            var newPower = Mathf.Clamp(_currentPower + increment, -5, 5);
+            var newPower = Mathf.Clamp(_currentPower + increment, -3, 3);
             if (newPower == 0)
                 newPower += increment;
             if (_currentPower == newPower)

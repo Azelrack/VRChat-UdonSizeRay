@@ -1,4 +1,4 @@
-﻿using Azelrack.CommonTools;
+using Azelrack.CommonTools;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.UdonNetworkCalling;
@@ -70,16 +70,12 @@ namespace Azelrack.SizeRay
         {
             switch (currentPower)
             {
-                case -5: return -0.05f;
-                case -4: return -0.02f;
-                case -3: return -0.01f;
-                case -2: return -0.005f;
-                case -1: return -0.001f;
-                case 1: return 0.001f; // 0.01%
-                case 2: return 0.005f;
-                case 3: return 0.01f;
-                case 4: return 0.02f;
-                case 5: return 0.05f;
+                case -3: return -0.05f;
+                case -2: return -0.02f;
+                case -1: return -0.01f;
+                case 1: return 0.01f;
+                case 2: return 0.02f;
+                case 3: return 0.05f;
                 default: return 0f;
             }
         }
