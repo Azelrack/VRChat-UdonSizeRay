@@ -15,7 +15,7 @@ namespace Azelrack.SizeRay
         /// <summary>
         /// Controls how much time per second we compute the size.
         /// </summary>
-        public const float SIZE_CHANGE_RATE_SEC = 0.1f; // 10 times a second
+        public const float SIZE_CHANGE_RATE_SEC = 0.03333f; // 30hz
 
         #region Fields
 

@@ -23,6 +23,7 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Allow multiple instance of this prefab per world.
 - [X] Periodic communication between ray and target and stop resizing if communication is lost.
 - [X] Screen adapts to left & right handed people.
+- [X] Increase refresh rate on target side to at least 30hz.
 
 ### To Do (in priority order)
 - [ ] Tutorial display with VR & Desktop controls.
