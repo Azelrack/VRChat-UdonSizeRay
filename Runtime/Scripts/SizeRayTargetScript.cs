@@ -19,10 +19,7 @@ namespace Azelrack.SizeRay
 
         #region Fields
 
-        [UdonSynced]
-        private bool _playerCanRescale;
 
-        private bool _scriptChangedScalingAllowed = false;
 
         [Header("--- Dependency ---")]
         [SerializeField]
@@ -117,11 +114,8 @@ namespace Azelrack.SizeRay
             _currentPower = power;
             _lastReceivedRay = Time.time;
 
-            if (_playerCanRescale)
-            {
-                _scriptChangedScalingAllowed = true;
+            if (LockTargetRescaleDuringRay)
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
-            }
             _TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
         }
 
@@ -147,11 +141,8 @@ namespace Azelrack.SizeRay
             _currentRayUser = null;
 
             // Checking if local player is valid to avoid creating errors when local player is leaving and world unloads them.
-            if (_playerCanRescale && Utilities.IsValid(Networking.LocalPlayer) && _scriptChangedScalingAllowed)
-            {
-                _scriptChangedScalingAllowed = false;
+            if (Utilities.IsValid(Networking.LocalPlayer) && LockTargetRescaleDuringRay)
                 Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
-            }
         }
     }
 }
