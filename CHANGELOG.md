@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+### New
+- Target stays locked as long as the ray is used on them.
+- Respawn button in world menu.
+### Change
+- Increased refresh rate on target side to 30hz, for resize to feel more fluid.
+- Removed the old power 1 and 2, as they were too weak to be useful, there is now just 3 power modes.
+- Locking the target's ability to change their size when the ray is used on them is now a world creator option.
+
 ## 0.1.0
 ### New
 - Size Ray model.
@@ -14,3 +23,4 @@
 - Periodic communication between ray and target and stop resizing if communication is lost.
 - Screen adapts to left & right handed people.
 - Targets can't resize when the ray is used on them.
+- Op-out menu for ray/targetting and SFX.

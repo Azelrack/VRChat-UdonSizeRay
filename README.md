@@ -11,6 +11,7 @@ Current features might lock players in resize, cause client crash, etc
 ## Planned features
 
 ### Done
+#### Ray Features
 - [X] Point at players of any size even when Udon can't detect collision.
 - [X] Shrink or Grow a target.
 - [X] Steal or Give Size.
@@ -18,13 +19,14 @@ Current features might lock players in resize, cause client crash, etc
 - [X] UI to switch between modes and power.
 - [X] Adapt ray size to holder.
 - [X] Size transfert uses lag anticipation logic.
-- [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
-- [X] Disable SFX option.
-- [X] Allow multiple instance of this prefab per world.
 - [X] Periodic communication between ray and target and stop resizing if communication is lost.
 - [X] Screen adapts to left & right handed people.
+- [X] Target stays locked as long as the ray is used on them.
+#### Player Config - World Menu
+- [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
 - [X] Respawn button.
-- [X] Increase refresh rate on target side to at least 30hz.
+- [X] Disable SFX option.
+- [X] Allow multiple instance of this prefab per world.
 
 ### To Do (in priority order)
 - [ ] Increase SFX volume, it's too low ingame.

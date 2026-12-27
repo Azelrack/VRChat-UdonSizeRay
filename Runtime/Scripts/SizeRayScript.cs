@@ -21,24 +21,29 @@ namespace Azelrack.SizeRay
         /// Defines a minimum for an input to be pressed without the script taking it in consideration.
         /// Nice to avoid accidental push, especially for people with stick drifts.
         /// </summary>
-        private const float INPUT_THRESHOLD = 0.5f;
+        private const float VR_POWER_INPUT_THRESHOLD = 0.5f;
 
         /// <summary>
         /// Limits target scan refresh rate, to have a bit of mercy for potato computers.
         /// Whatever you do to this value, the maximum will be limited player's framerate.
         /// </summary>
-        private const float TARGET_REFRESH_RATE = 0.1f; // 10 times a second
+        private const float TARGET_SCAN_REFRESH_RATE = 0.1f; // 10 times a second
 
         /// <summary>
         /// How often we will send a network event to tell target the ray is still active.
         /// Security to avoid for the target to stay stuck in scaling in case of network issues/missed event.
         /// </summary>
-        private const float NETWORK_REFRESH_RATE = 1f; // Every 1 sec
+        private const float TARGET_NETWORK_RATE = 1f; // Every 1 sec
 
         /// <summary>
-        /// Represents the width of the simulated collider.
+        /// Represents the width of the simulated collider when player is at <see cref="_referenceSize"/>.
         /// </summary>
-        private const float BASE_MAX_DISTANCE_DETECTION = 0.5f;
+        private const float BASE_COLLIDER_WIDTH = 0.5f;
+
+        /// <summary>
+        /// Represents the minimum width the collider can shrink.
+        /// </summary>
+        private const float MIN_COLLIDER_WIDTH = 0.3f;
 
         /// <summary>
         /// Minimum latency between the ray being triggered and the moment target receives it.
@@ -184,7 +189,7 @@ namespace Azelrack.SizeRay
                 ChangeMode(_currentMode < 1 ? 1 : -1);
 
             // Target refresh, doesn't need to be in fixed update, we don't care if a frame is missed.
-            if (_holder != null && Time.time - _lastTargetRefreshTick > TARGET_REFRESH_RATE)
+            if (!IsRayActive && _holder != null && Time.time - _lastTargetRefreshTick > TARGET_SCAN_REFRESH_RATE)
             {
                 TrySetTarget();
                 _lastTargetRefreshTick = Time.time;
@@ -199,7 +204,7 @@ namespace Azelrack.SizeRay
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
             }
 
-            if (IsRayActive && Time.time - _lastSentRay >= NETWORK_REFRESH_RATE && Utilities.IsValid(_target))
+            if (IsRayActive && Time.time - _lastSentRay >= TARGET_NETWORK_RATE && Utilities.IsValid(_target))
                 SendRay();
         }
 
@@ -238,7 +243,7 @@ namespace Azelrack.SizeRay
         public override void InputLookVertical(float value, UdonInputEventArgs args)
         {
             if (IsLocalPlayerHolding
-                && Math.Abs(value) > INPUT_THRESHOLD
+                && Math.Abs(value) > VR_POWER_INPUT_THRESHOLD
                 && Time.time - _lastVrVerticalInput > VERTICAL_INPUT_POWER_SPEED
                 && Utilities.IsValid(Networking.LocalPlayer)
                 && Networking.LocalPlayer.IsUserInVR())
@@ -433,10 +438,10 @@ namespace Azelrack.SizeRay
             var verticalDistance = ClosestPointOnLineDistance(playerHeadPos, secondPos, closestPointLine2);
 
             // We don't want small players to have impossible to target bounds
-            var sizeRatio = Mathf.Max(_GetSizeRatio(player.GetAvatarEyeHeightAsMeters()), 0.25f);
+            var sizeRatio = Mathf.Max(_GetSizeRatio(player.GetAvatarEyeHeightAsMeters()), MIN_COLLIDER_WIDTH);
 
-            var targetInRange = horizontalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio
-                && verticalDistance < BASE_MAX_DISTANCE_DETECTION * sizeRatio;
+            var targetInRange = horizontalDistance < BASE_COLLIDER_WIDTH * sizeRatio
+                && verticalDistance < BASE_COLLIDER_WIDTH * sizeRatio;
             if (!targetInRange)
             {
                 IsTargetObstructed = false;
