@@ -4,6 +4,7 @@ using TMPro;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDK3.Components;
+using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
 using VRC.Udon.Common;
 using VRC.Udon.Common.Interfaces;
@@ -76,10 +77,10 @@ namespace Azelrack.SizeRay
         private VRCPlayerApi _holder;
         private VRCPlayerApi _target;
         private bool _isRayActive = false;
-        private double _lastTargetRefreshTick = 0;
+        private float _lastTargetRefreshTick = 0;
 
         // Size display estimation
-        private double _lastSizeTickDisplay = 0;
+        private float _lastSizeTickDisplay = 0;
         private float _targetOriginalSize = -1f;
         private float _targetEstimatedSize = 0f;
         private float _rayStopped = 0f;
@@ -95,6 +96,9 @@ namespace Azelrack.SizeRay
 
         [Tooltip("Select the layers that will block ray targetting. If no layer is selected, the ray will be able to target players through walls.")]
         [SerializeField] private LayerMask _detectorBlockingLayers;
+
+        [Tooltip("Prevents the target player to change its size when the ray is used on them. WILL BYPASS YOUR WORLD SETTINGS!")]
+        [SerializeField] private bool _lockTargetRescaleDuringRay = true;
 
         [Header("--- Debug ---")]
         [Tooltip("Draws in editor raycast gizmos.")]
@@ -118,6 +122,7 @@ namespace Azelrack.SizeRay
         [SerializeField] private TMP_Text _textTargetSize;
         [SerializeField] private TMP_Text _textUser;
         [SerializeField] private TMP_Text _powerText;
+        [SerializeField] private TMP_Text _latencyText;
 
         [SerializeField] private AudioSource _audioSource;
         [SerializeField] private Transform _raycastEmission;
@@ -127,6 +132,8 @@ namespace Azelrack.SizeRay
         [SerializeField] private GameObject _uiObject;
 
         #endregion
+
+        #region Properties
 
         private bool IsLocalPlayerHolding => _holder != null && _holder.isLocal;
 
@@ -146,6 +153,9 @@ namespace Azelrack.SizeRay
             }
         }
 
+        public bool LockTargetRescaleDuringRay => _lockTargetRescaleDuringRay;
+
+        #endregion
 
         #region Unity Messages
 
@@ -164,7 +174,8 @@ namespace Azelrack.SizeRay
             // Estimate target current size for a fluid display, as Udon takes a lot of time to diffuse size change events on network.
             // Stays in fixed update to ensure size estimates stays constant with target.
             if (_target != null
-                && (IsRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
+                && IsRayActive
+                // && (IsRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
                 && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.SIZE_CHANGE_RATE_SEC
                 && _sizeRayTarget._TryGetNewSize(_currentMode, _currentPower, _targetEstimatedSize, out float newSize))
             {
@@ -310,7 +321,8 @@ namespace Azelrack.SizeRay
 
         public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
         {
-            if (player == _target)
+            // When ray is active we use latency compensation instead of OnAvatarEyeHeightChanged that has a 1/1.5sec delay
+            if (!IsRayActive && player == _target)
             {
                 var playerSize = player.GetAvatarEyeHeightAsMeters();
                 SetTargetSize(playerSize);
@@ -332,57 +344,7 @@ namespace Azelrack.SizeRay
 
         #endregion
 
-        #region Methods
-
-        private void AdaptToHolderSize()
-        {
-            if (_holder == null || !_adaptiveSize)
-                return;
-            transform.localScale = _defaultScale * _GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
-        }
-
-        private void FireRay()
-        {
-            //TODO: Fire ray every second and wire target to stop if it doesn't get updates out of security
-            if (IsRayActive || !Utilities.IsValid(_target))
-                return;
-            _animator.SetBool("IsCharging", true);
-            SendRay();
-            _TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
-            _lastSizeTickDisplay = Time.time + VRC_BASE_LATENCY;
-            _targetOriginalSize = _target.GetAvatarEyeHeightAsMeters();
-        }
-
-        private void SendRay()
-        {
-            _sizeRayTarget.SendCustomNetworkEvent(
-                NetworkEventTarget.All,
-                nameof(_sizeRayTarget.ReceiveRay),
-                _currentMode,
-                _currentPower,
-                _holder.playerId,
-                _target.playerId
-            );
-            IsRayActive = true;
-            _lastSentRay = Time.time;
-        }
-
-        private void StopRay()
-        {
-            if (!IsRayActive || _target == null)
-                return;
-            _animator.SetBool("IsCharging", false);
-            _TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
-            _sizeRayTarget.SendCustomNetworkEvent(
-                NetworkEventTarget.All,
-                nameof(_sizeRayTarget.StopRay),
-                _holder.playerId,
-                _target.playerId
-            );
-            IsRayActive = false;
-            _rayStopped = Time.time;
-            _targetOriginalSize = -1;
-        }
+        #region Collider Simulation
 
         /// <summary>
         /// Checks if <see cref="Vector3"/> <see cref="pos"/> is in the ray's camera field of view,
@@ -506,6 +468,10 @@ namespace Azelrack.SizeRay
                 return false;
         }
 
+        #endregion
+
+        #region Target Management
+
         /// <summary>
         /// Loops through the player list to find a target that matches the Size Ray detection range.
         /// </summary>
@@ -544,6 +510,7 @@ namespace Azelrack.SizeRay
             {
                 _target = newTarget;
                 _textTarget.text = newTarget.displayName;
+                _latencyText.text = "";
                 SetTargetSize(newTarget.GetAvatarEyeHeightAsMeters());
                 _animator.SetBool("HasTarget", true);
                 _TryPublishDebug($"Target set to {newTarget.playerId}");
@@ -554,6 +521,51 @@ namespace Azelrack.SizeRay
         {
             _textTargetSize.text = $"{size:F2}m";
             _targetEstimatedSize = size;
+        }
+
+        #endregion
+
+        #region Ray Operation
+
+        private void FireRay()
+        {
+            if (IsRayActive || !Utilities.IsValid(_target))
+                return;
+            _animator.SetBool("IsCharging", true);
+            SendRay();
+            _TryPublishDebug($"Fire Ray #{_holder.playerId} -> #{_target.playerId}");
+            _targetOriginalSize = _target.GetAvatarEyeHeightAsMeters();
+        }
+
+        private void SendRay()
+        {
+            _sizeRayTarget.SendCustomNetworkEvent(
+                NetworkEventTarget.All,
+                nameof(_sizeRayTarget.ReceiveRay),
+                _currentMode,
+                _currentPower,
+                _holder.playerId,
+                _target.playerId
+            );
+            IsRayActive = true;
+            _lastSentRay = Time.time;
+        }
+
+        private void StopRay()
+        {
+            if (!IsRayActive || _target == null)
+                return;
+            _animator.SetBool("IsCharging", false);
+            _TryPublishDebug($"Stop Ray #{_holder.playerId} -> #{_target.playerId}");
+            _sizeRayTarget.SendCustomNetworkEvent(
+                NetworkEventTarget.All,
+                nameof(_sizeRayTarget.StopRay),
+                _holder.playerId,
+                _target.playerId
+            );
+            IsRayActive = false;
+            _rayStopped = Time.time;
+            _targetOriginalSize = -1;
         }
 
         private void SetHolder(VRCPlayerApi newHolder)
@@ -576,15 +588,22 @@ namespace Azelrack.SizeRay
             }
         }
 
+        private void AdaptToHolderSize()
+        {
+            if (_holder == null || !_adaptiveSize)
+                return;
+            transform.localScale = _defaultScale * _GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
+        }
+
         private void UpdateModeDescription()
         {
             switch (_currentMode)
             {
                 case 0:
-                    _textMode.text = $"Resize Mode - {(_currentPower > 0 ? "Growing" : "Shrinking")}";
+                    _textMode.text = $"{(_currentPower > 0 ? "Growing" : "Shrinking")}";
                     break;
                 case 1:
-                    _textMode.text = $"Exchange Mode - {(_currentPower > 0 ? "Size Giving" : "Size Stealing")}";
+                    _textMode.text = $"{(_currentPower > 0 ? "Giving Size" : "Stealing Size")}";
                     break;
             }
         }
@@ -619,6 +638,40 @@ namespace Azelrack.SizeRay
                 SendRay();
         }
 
+        #endregion
+
+        /// <summary>
+        /// Receive from <see cref="SizeRayTargetScript"/> their current size periodically to avoid estimate to drift.
+        /// </summary>
+        [NetworkCallable(10)]
+        public void ReceiveSizeSync(int targetID, int holderID, float currentSize, double lastTick)
+        {
+            if (!Utilities.IsValid(Networking.LocalPlayer) || !Utilities.IsValid(_target))
+                return;
+            if (holderID != Networking.LocalPlayer.playerId || targetID != _target.playerId)
+                return;
+
+            var latency = Networking.CalculateServerDeltaTime(Networking.GetServerTimeInSeconds(), lastTick);
+            _latencyText.text = $"{latency * 1000:F0}ms";
+
+            // Calculate how much the size changed since the network event has been sent.
+            // Keep in mind that there is a difference between the desired rate, and the real rate applied by FixedUpdate,
+            // as it runs at 50hz and creates a delay each tick. This is why we try here to calculate the amount of real ticks that happened
+            // since the sync has been sent.
+            var tickInterval = Mathf.Ceil(SizeRayTargetScript.SIZE_CHANGE_RATE_SEC / Time.fixedDeltaTime) * Time.fixedDeltaTime;
+            var ticksToApply = (float)(latency / tickInterval);
+            if (_sizeRayTarget._TryGetNewSize(_currentMode, _currentPower, currentSize, out float newSize))
+            {
+                var difference = newSize - currentSize;
+                _targetEstimatedSize = difference * ticksToApply + currentSize;
+                _lastSizeTickDisplay = Time.time;
+                SetTargetSize(_targetEstimatedSize);
+                _TryPublishDebug($"Received Size Sync and estimated real size of #{targetID}: {_targetEstimatedSize}");
+            }
+        }
+
+        #region Buttons
+
         public void _Respawn()
         {
             if (_respawnTransform == null)
@@ -630,10 +683,6 @@ namespace Azelrack.SizeRay
             transform.rotation = _respawnTransform.rotation;
             transform.localScale = _defaultScale;
         }
-
-        #endregion
-
-        #region Buttons
 
         public void _ModeUp() => ChangeMode(1);
         public void _ModeDown() => ChangeMode(-1);
