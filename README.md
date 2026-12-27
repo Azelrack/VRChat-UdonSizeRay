@@ -1,7 +1,7 @@
 # VRChat-UdonSizeRay
 Shrink/Grow/Size Steal ray with funny options !
 
-**I do not vibecode, this project is hand made.**
+**There is no AI generated code or assets in this project, everything is human made.**
 
 ## Project status
 This project is a Work In Progress, and absolutely not ready for use in your worlds.
@@ -22,6 +22,7 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Periodic communication between ray and target and stop resizing if communication is lost.
 - [X] Screen adapts to left & right handed people.
 - [X] Target stays locked as long as the ray is used on them.
+- [X] Target size estimate based on real latency between players.
 #### Player Config - World Menu
 - [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
 - [X] Respawn button.
@@ -29,23 +30,24 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Allow multiple instance of this prefab per world.
 
 ### To Do (in priority order)
+- [ ] Synchronize local scale.
 - [ ] Increase SFX volume, it's too low ingame.
 - [ ] Self mode.
 - [ ] Adapt screen tilt to player mode (VR/Desktop), or make it follow the player's head.
 - [ ] Tutorial display with VR & Desktop controls.
 - [ ] Show instance Max/Min height if enforced.
-- [ ] Ray animation from nose to target (probably a glowing line)
-- [ ] Target size estimate based on real latency between players.
+- [ ] Ray VFX from nose to target (probably a glowing line)
+- [ ] Disable VFX option.
 - [ ] Show obstructing environment on the screen.
 - [ ] Shader transparency.
-- [ ] Disable VFX option.
+- [ ] Accurate size stealing/giving
 - [ ] 日本語訳
 
 ### Maybe
 - [ ] Size lock.
 
 ### Known issues
-- Can't shrink player beneath 2cm (probably too slow to notice).
+- Can't shrink player beneath 2cm (too slow to notice).
 
 **I am actively working on it and a first alpha release should be in december!**
 
@@ -60,6 +62,9 @@ This is why the Size Ray has its own implementation of a RayCast! It virtually c
 For players this means natural aim, they point the ray at someone, whatever their size, they are detected, even FBT users in awkward positions.
 
 <img width="422" height="428" alt="collider" src="https://github.com/user-attachments/assets/69f47881-7d10-41d5-b8ee-28ce2c72a948" />
+
+### Latency compensation
+
 
 ## Debug
 As only the local player can move himself, the pickup system relies on network events, **you cannot properly test it in the editor**, even with VRC's ClientSim.

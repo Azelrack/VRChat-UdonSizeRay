@@ -175,11 +175,11 @@ namespace Azelrack.SizeRay
             // Stays in fixed update to ensure size estimates stays constant with target.
             if (_target != null
                 && IsRayActive
-                // && (IsRayActive || Time.time - _rayStopped < VRC_BASE_LATENCY) // Keep estimate running for 0.5 sec to anticipate latency.
                 && Time.time - _lastSizeTickDisplay > SizeRayTargetScript.SIZE_CHANGE_RATE_SEC
                 && _sizeRayTarget._TryGetNewSize(_currentMode, _currentPower, _targetEstimatedSize, out float newSize))
             {
                 SetTargetSize(newSize);
+                _TryPublishDebug($"TARGET CHANGE: Size Estimate in FixedUpdate {newSize}");
                 _lastSizeTickDisplay = Time.time;
             }
         }
@@ -322,10 +322,11 @@ namespace Azelrack.SizeRay
         public override void OnAvatarEyeHeightChanged(VRCPlayerApi player, float prevEyeHeightAsMeters)
         {
             // When ray is active we use latency compensation instead of OnAvatarEyeHeightChanged that has a 1/1.5sec delay
-            if (!IsRayActive && player == _target)
+            if (!IsRayActive && player == _target && Time.time - _rayStopped > 2f)
             {
                 var playerSize = player.GetAvatarEyeHeightAsMeters();
                 SetTargetSize(playerSize);
+                _TryPublishDebug($"TARGET CHANGE: Real size in OnAvatarEyeHeightChanged {playerSize}");
             }
 
             if (player == _holder)
@@ -512,6 +513,7 @@ namespace Azelrack.SizeRay
                 _textTarget.text = newTarget.displayName;
                 _latencyText.text = "";
                 SetTargetSize(newTarget.GetAvatarEyeHeightAsMeters());
+                _TryPublishDebug($"TARGET CHANGE: Real size in SetTarget {newTarget.GetAvatarEyeHeightAsMeters()}");
                 _animator.SetBool("HasTarget", true);
                 _TryPublishDebug($"Target set to {newTarget.playerId}");
             }
@@ -600,10 +602,10 @@ namespace Azelrack.SizeRay
             switch (_currentMode)
             {
                 case 0:
-                    _textMode.text = $"{(_currentPower > 0 ? "Growing" : "Shrinking")}";
+                    _textMode.text = $"{(_currentPower > 0 ? "Grow" : "Shrink")}";
                     break;
                 case 1:
-                    _textMode.text = $"{(_currentPower > 0 ? "Giving Size" : "Stealing Size")}";
+                    _textMode.text = $"{(_currentPower > 0 ? "Give Size" : "Steal Size")}";
                     break;
             }
         }
@@ -638,18 +640,22 @@ namespace Azelrack.SizeRay
                 SendRay();
         }
 
-        #endregion
-
         /// <summary>
         /// Receive from <see cref="SizeRayTargetScript"/> their current size periodically to avoid estimate to drift.
         /// </summary>
         [NetworkCallable(10)]
-        public void ReceiveSizeSync(int targetID, int holderID, float currentSize, double lastTick)
+        public void ReceiveSizeSync(int targetID, float currentSize, double lastTick)
         {
             if (!Utilities.IsValid(Networking.LocalPlayer) || !Utilities.IsValid(_target))
                 return;
-            if (holderID != Networking.LocalPlayer.playerId || targetID != _target.playerId)
+            if (targetID != _target.playerId)
                 return;
+
+            if (!IsRayActive)
+            {
+                SetTargetSize(currentSize);
+                return;
+            }
 
             var latency = Networking.CalculateServerDeltaTime(Networking.GetServerTimeInSeconds(), lastTick);
             _latencyText.text = $"{latency * 1000:F0}ms";
@@ -666,9 +672,12 @@ namespace Azelrack.SizeRay
                 _targetEstimatedSize = difference * ticksToApply + currentSize;
                 _lastSizeTickDisplay = Time.time;
                 SetTargetSize(_targetEstimatedSize);
+                _TryPublishDebug($"TARGET CHANGE: Estimate in ReceiveSizeSync {_targetEstimatedSize}");
                 _TryPublishDebug($"Received Size Sync and estimated real size of #{targetID}: {_targetEstimatedSize}");
             }
         }
+
+        #endregion
 
         #region Buttons
 

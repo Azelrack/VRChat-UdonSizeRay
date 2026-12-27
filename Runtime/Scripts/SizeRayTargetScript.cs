@@ -89,7 +89,6 @@ namespace Azelrack.SizeRay
                 NetworkEventTarget.Others,
                 nameof(_sizeRayScript.ReceiveSizeSync),
                 Networking.LocalPlayer.playerId,
-                _currentRayUser.playerId,
                 _lastSetSize,
                 Networking.GetServerTimeInSeconds()
             );
@@ -169,8 +168,8 @@ namespace Azelrack.SizeRay
         {
             if (_currentRayUser != null && targetID == Networking.LocalPlayer.playerId && _currentRayUser.playerId == rayUserID)
             {
-                SendSizeSync();
                 _TryPublishDebug($"Received stop ray from #{rayUserID} {_currentRayUser.displayName}");
+                SendSizeSync();
                 ForceStop(true);
             }
         }
