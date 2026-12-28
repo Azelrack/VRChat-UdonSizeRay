@@ -23,6 +23,7 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Screen adapts to left & right handed people.
 - [X] Target stays locked as long as the ray is used on them.
 - [X] Target size estimate based on real latency between players.
+- [X] Synchronize local scale.
 #### Player Config - World Menu
 - [X] Opt-out menu (can be converted in op-in by changing the default toggle value).
 - [X] Respawn button.
@@ -30,7 +31,6 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Allow multiple instance of this prefab per world.
 
 ### To Do (in priority order)
-- [ ] Synchronize local scale.
 - [ ] Increase SFX volume, it's too low ingame.
 - [ ] Self mode.
 - [ ] Adapt screen tilt to player mode (VR/Desktop), or make it follow the player's head.
@@ -48,6 +48,7 @@ Current features might lock players in resize, cause client crash, etc
 
 ### Known issues
 - Can't shrink player beneath 2cm (too slow to notice).
+- When the player that holds the ray changes too much of size, the ray offset is not recalculated (VRCPickup issue).
 
 **I am actively working on it and a first alpha release should be in december!**
 

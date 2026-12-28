@@ -64,6 +64,9 @@ namespace Azelrack.SizeRay
         [UdonSynced]
         private Vector3 _defaultScale;
 
+        [UdonSynced]
+        private Vector3 _currentScale;
+
         // User settings
         private int _currentMode = 0;
         private int _currentPower = 1;
@@ -251,6 +254,12 @@ namespace Azelrack.SizeRay
 
         #region Udon Events
 
+        public override void OnDeserialization()
+        {
+            if (transform.localScale != _currentScale)
+                transform.localScale = _currentScale;
+        }
+
         public override void InputLookVertical(float value, UdonInputEventArgs args)
         {
             if (IsLocalPlayerHolding
@@ -295,14 +304,16 @@ namespace Azelrack.SizeRay
             );
         }
 
+        /// <summary>
+        /// Good to note that OnPickup is only called on the local player.
+        /// </summary>
         public override void OnPickup()
         {
             _uiObject.SetActive(true);
             if (!Utilities.IsValid(_vrcPickup.currentPlayer))
                 return;
-            if (_vrcPickup.currentPlayer.isLocal)
-                SetHolder(_vrcPickup.currentPlayer);
 
+            SetHolder(_vrcPickup.currentPlayer);
             AdaptToHolderSize();
 
             // Auto adjust to left/right handed players
@@ -310,6 +321,9 @@ namespace Azelrack.SizeRay
             _animator.SetBool("IsInHand", true);
         }
 
+        /// <summary>
+        /// Good to note that OnDrop is only called on the local player.
+        /// </summary>
         public override void OnDrop()
         {
             _uiObject.SetActive(false);
@@ -595,6 +609,7 @@ namespace Azelrack.SizeRay
             if (_holder == null || !_adaptiveSize)
                 return;
             transform.localScale = _defaultScale * _GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
+            _currentScale = transform.localScale;
         }
 
         private void UpdateModeDescription()

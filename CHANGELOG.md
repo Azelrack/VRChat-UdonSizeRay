@@ -4,6 +4,7 @@
 ### New
 - Target stays locked as long as the ray is used on them.
 - Respawn button in world menu.
+- Ray size is synchronized between players.
 ### Change
 - Increased refresh rate on target side to 30hz, for resize to feel more fluid.
 - Removed the old power 1 and 2, as they were too weak to be useful, there is now just 3 power modes.
