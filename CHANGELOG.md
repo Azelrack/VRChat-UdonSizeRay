@@ -9,6 +9,7 @@
 - Increased refresh rate on target side to 30hz, for resize to feel more fluid.
 - Removed the old power 1 and 2, as they were too weak to be useful, there is now just 3 power modes.
 - Locking the target's ability to change their size when the ray is used on them is now a world creator option.
+- Raised SFX volume that we couldn't even hear ingame.
 
 ## 0.1.0
 ### New
