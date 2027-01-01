@@ -239,6 +239,9 @@ namespace Azelrack.SizeRay
                 _currentScale = transform.localScale;
                 _lastRayScaleSync = Time.time;
             }
+
+            if (!CanExchangeWork())
+                StopRay();
         }
 
         private void OnDisable() => StopRay();
@@ -558,6 +561,7 @@ namespace Azelrack.SizeRay
 
         private void SetTargetSize(float size)
         {
+            size = Mathf.Max(size, _minimumSize);
             _textTargetSize.text = $"{size:F2}m";
             _targetEstimatedSize = size;
         }
@@ -566,9 +570,19 @@ namespace Azelrack.SizeRay
 
         #region Ray Operation
 
+        private bool CanExchangeWork()
+        {
+            // Don't exchange when there nothing to exchange
+            if (_currentMode == 1 && _currentPower > 0 && Networking.LocalPlayer.GetAvatarEyeHeightAsMeters() <= _minimumSize)
+                return false;
+            if (_currentMode == 1 && _currentPower < 0 && _targetEstimatedSize <= _minimumSize)
+                return false;
+            return true;
+        }
+
         private void FireRay()
         {
-            if (IsRayActive || !Utilities.IsValid(_target))
+            if (IsRayActive || !Utilities.IsValid(_target) || !CanExchangeWork())
                 return;
             _animator.SetBool("IsCharging", true);
             SendRay();
@@ -709,8 +723,6 @@ namespace Azelrack.SizeRay
                 _targetEstimatedSize = difference * ticksToApply + currentSize;
                 _lastSizeTickDisplay = Time.time;
                 SetTargetSize(_targetEstimatedSize);
-                _TryPublishDebug($"TARGET CHANGE: Estimate in ReceiveSizeSync {_targetEstimatedSize}");
-                _TryPublishDebug($"Received Size Sync and estimated real size of #{targetID}: {_targetEstimatedSize}");
             }
         }
 

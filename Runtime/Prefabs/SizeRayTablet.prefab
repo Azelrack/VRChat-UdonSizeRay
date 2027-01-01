@@ -4040,7 +4040,8 @@ MonoBehaviour:
   _detectorBlockingLayers:
     serializedVersion: 2
     m_Bits: 2049
-  _lockTargetRescaleDuringRay: 1
+  _minimumSize: 0.05
+  _autoAdjustCameraNearClipPlane: 1
   _debugGizmos: 0
   _forceLeftHandDisplay: 0
   _respawnTransform: {fileID: 0}

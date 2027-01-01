@@ -31,7 +31,7 @@ Current features might lock players in resize, cause client crash, etc
 - [X] Allow multiple instance of this prefab per world.
 
 ### To Do (in priority order)
-- [ ] Don't give size when theres nothing to give.
+- [ ] UI reacts when exchanging size but there is nothing else ot exchange.
 - [ ] Self mode.
 - [ ] Adapt screen tilt to player mode (VR/Desktop), or make it follow the player's head.
 - [ ] Tutorial display with VR & Desktop controls.
