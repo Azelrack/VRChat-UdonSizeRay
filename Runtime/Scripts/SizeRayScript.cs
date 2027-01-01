@@ -65,7 +65,7 @@ namespace Azelrack.SizeRay
         private Vector3 _defaultScale;
 
         [UdonSynced]
-        private Vector3 _currentScale;
+        private Vector3 _currentScale = Vector3.one;
 
         // User settings
         private int _currentMode = 0;
@@ -88,6 +88,8 @@ namespace Azelrack.SizeRay
         private float _targetEstimatedSize = 0f;
         private float _rayStopped = 0f;
         private float _lastSentRay;
+
+        private float _lastRayScaleSync;
 
         #endregion
 
@@ -220,6 +222,12 @@ namespace Azelrack.SizeRay
 
             if (IsRayActive && Time.time - _lastSentRay >= TARGET_NETWORK_RATE && Utilities.IsValid(_target))
                 SendRay();
+
+            if (transform.localScale != _currentScale && Time.time - _lastRayScaleSync > TARGET_NETWORK_RATE)
+            {
+                _currentScale = transform.localScale;
+                _lastRayScaleSync = Time.time;
+            }
         }
 
         private void OnDisable() => StopRay();
@@ -310,8 +318,12 @@ namespace Azelrack.SizeRay
         public override void OnPickup()
         {
             _uiObject.SetActive(true);
+
             if (!Utilities.IsValid(_vrcPickup.currentPlayer))
                 return;
+
+            if (_defaultScale == Vector3.zero)
+                _defaultScale = transform.localScale;
 
             SetHolder(_vrcPickup.currentPlayer);
             AdaptToHolderSize();
@@ -609,7 +621,6 @@ namespace Azelrack.SizeRay
             if (_holder == null || !_adaptiveSize)
                 return;
             transform.localScale = _defaultScale * _GetSizeRatio(_holder.GetAvatarEyeHeightAsMeters());
-            _currentScale = transform.localScale;
         }
 
         private void UpdateModeDescription()
