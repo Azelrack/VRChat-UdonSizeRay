@@ -1,5 +1,6 @@
 using Azelrack.CommonTools;
 using UnityEngine;
+using VRC.SDK3.Rendering;
 using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
 using VRC.Udon.Common.Interfaces;
@@ -21,6 +22,10 @@ namespace Azelrack.SizeRay
         /// Synchronizes current size with ray script, to reduce the size estimation shift on ray.
         /// </summary>
         public const float SIZE_SYNC_RATE = 0.2f; // Five times per second
+
+        private const float CAMERA_NEAR_PLANE_SMALL = 0.001f;
+
+        private const float CAMERA_NEAR_PLANE_BIG = 0.05f;
 
         #region Fields
 
@@ -44,6 +49,8 @@ namespace Azelrack.SizeRay
 
         public float MinimumSize => _sizeRayScript.MinimumSize;
 
+        public bool AutoAdjustCameraNearClipPlane => _sizeRayScript.AutoAdjustCameraNearClipPlane;
+
         #region Unity Messages
 
         private void OnDisable() => ForceStop(true);
@@ -55,9 +62,11 @@ namespace Azelrack.SizeRay
                 return;
             if (_TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
             {
+                newSize = Mathf.Max(newSize, MinimumSize);
                 // Never shrink below 1cm, as the SDK will bug below that and lock the player resize.
-                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(Mathf.Max(newSize, MinimumSize));
+                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
                 _lastSetSize = newSize;
+                TryAdjustCameraPane(newSize);
             }
             _lastSizeTick = Time.time;
         }
@@ -136,6 +145,18 @@ namespace Azelrack.SizeRay
             base.OnAvatarEyeHeightChanged(player, prevEyeHeightAsMeters);
             if (_currentRayUser == null && player.isLocal)
                 _lastSetSize = player.GetAvatarEyeHeightAsMeters();
+        }
+
+        public void TryAdjustCameraPane(float currentHeight)
+        {
+            // Adjust camera near clip plane to avoid clipping issues when very small.
+            if (AutoAdjustCameraNearClipPlane)
+            {
+                if (currentHeight < 0.4f && VRCCameraSettings.ScreenCamera.NearClipPlane != CAMERA_NEAR_PLANE_SMALL)
+                    VRCCameraSettings.ScreenCamera.NearClipPlane = CAMERA_NEAR_PLANE_SMALL;
+                else if (currentHeight > 0.4f && VRCCameraSettings.ScreenCamera.NearClipPlane != CAMERA_NEAR_PLANE_BIG)
+                    VRCCameraSettings.ScreenCamera.NearClipPlane = CAMERA_NEAR_PLANE_BIG;
+            }
         }
 
         [NetworkCallable]

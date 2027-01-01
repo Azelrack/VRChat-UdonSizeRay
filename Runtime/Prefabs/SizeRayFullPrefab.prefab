@@ -725,8 +725,7 @@ PrefabInstance:
         type: 3}
       propertyPath: serializationData.Prefab
       value: 
-      objectReference: {fileID: 5672132202398869115, guid: f0ec4a69b7e2ca04794b6da4f37f148a,
-        type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 5672132202398869115, guid: f0ec4a69b7e2ca04794b6da4f37f148a,
         type: 3}
       propertyPath: _objectsToToggle.Array.size
@@ -1049,8 +1048,7 @@ PrefabInstance:
         type: 3}
       propertyPath: serializationData.Prefab
       value: 
-      objectReference: {fileID: 7255362983471423257, guid: c7ff3129d7833d345a668d84d232f386,
-        type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 7255362983471423257, guid: c7ff3129d7833d345a668d84d232f386,
         type: 3}
       propertyPath: _objectsToToggle.Array.size
@@ -1409,8 +1407,7 @@ PrefabInstance:
         type: 3}
       propertyPath: serializationData.Prefab
       value: 
-      objectReference: {fileID: 7255362983471423257, guid: c7ff3129d7833d345a668d84d232f386,
-        type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 7255362983471423257, guid: c7ff3129d7833d345a668d84d232f386,
         type: 3}
       propertyPath: _objectsToToggle.Array.size
@@ -1455,14 +1452,12 @@ PrefabInstance:
         type: 3}
       propertyPath: serializationData.Prefab
       value: 
-      objectReference: {fileID: 174997234182533714, guid: 23de8ce7274018e42ae42af564b283ea,
-        type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 2517453243641927925, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: serializationData.Prefab
       value: 
-      objectReference: {fileID: 2517453243641927925, guid: 23de8ce7274018e42ae42af564b283ea,
-        type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 5906198017572581004, guid: 23de8ce7274018e42ae42af564b283ea,
         type: 3}
       propertyPath: m_Name

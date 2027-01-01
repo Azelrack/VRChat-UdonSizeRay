@@ -106,6 +106,11 @@ namespace Azelrack.SizeRay
             + "0.05f should be ok, but never go below that, as they might not just get physics issues, but can also get stuck by the SDK!")]
         [SerializeField] private float _minimumSize = 0.05f;
 
+        [SerializeField]
+        [Tooltip("When players get smaller than 0.4m, their camera near plane will get adjusted to avoid their own body to clip in their camera. " +
+            "Side effect to this option is that small players may see the distant environment disappearing, and may encounter some issues with distant light sources.")]
+        private bool _autoAdjustCameraNearClipPlane = true;
+
         [Header("--- Debug ---")]
         [Tooltip("Draws in editor raycast gizmos.")]
         [SerializeField] private bool _debugGizmos = false;
@@ -160,6 +165,8 @@ namespace Azelrack.SizeRay
         }
 
         public float MinimumSize => _minimumSize;
+
+        public bool AutoAdjustCameraNearClipPlane => _autoAdjustCameraNearClipPlane;
 
         #endregion
 
@@ -221,6 +228,7 @@ namespace Azelrack.SizeRay
                 // Never shrink below 1cm, as the SDK will bug below that and lock the player resize.
                 heightLerp = Mathf.Max(heightLerp, _minimumSize);
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
+                _sizeRayTarget.TryAdjustCameraPane(heightLerp);
             }
 
             if (IsRayActive && Time.time - _lastSentRay >= TARGET_NETWORK_RATE && Utilities.IsValid(_target))

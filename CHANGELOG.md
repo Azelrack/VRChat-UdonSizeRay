@@ -6,6 +6,7 @@
 - Respawn button in world menu.
 - Ray size is synchronized between players.
 - Customizable minimum size option, always enforced to avoid players getting stuck.
+- Customizable auto adjust camera clip pane option, for small players to stay able to interact with UI.
 ### Change
 - Increased refresh rate on target side to 25hz, for resize to feel more fluid.
 - Removed the old power 1 and 2, as they were too weak to be useful, there is now just 3 power modes.
