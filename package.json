@@ -1,6 +1,6 @@
 {
   "name": "com.azelrack.vrchat-udon-size-ray",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "Udon Size Ray",
   "description": "Multi function size ray with fun features for VRChat Worlds.",
   "unity": "2022.3",
