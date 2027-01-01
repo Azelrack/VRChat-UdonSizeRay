@@ -40,9 +40,9 @@ namespace Azelrack.SizeRay
         /// </summary>
         private float _lastSetSize;
 
-        private bool LockTargetRescaleDuringRay => _sizeRayScript.LockTargetRescaleDuringRay;
-
         #endregion
+
+        public float MinimumSize => _sizeRayScript.MinimumSize;
 
         #region Unity Messages
 
@@ -55,7 +55,8 @@ namespace Azelrack.SizeRay
                 return;
             if (_TryGetNewSize(_currentMode, _currentPower, Networking.LocalPlayer.GetAvatarEyeHeightAsMeters(), out float newSize))
             {
-                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(newSize);
+                // Never shrink below 1cm, as the SDK will bug below that and lock the player resize.
+                Networking.LocalPlayer.SetAvatarEyeHeightByMeters(Mathf.Max(newSize, MinimumSize));
                 _lastSetSize = newSize;
             }
             _lastSizeTick = Time.time;
@@ -155,8 +156,6 @@ namespace Azelrack.SizeRay
             _currentPower = power;
             _lastReceivedRay = Time.time;
 
-            if (LockTargetRescaleDuringRay)
-                Networking.LocalPlayer.SetManualAvatarScalingAllowed(false);
             _TryPublishDebug($"Received ray from #{rayUserID} {_currentRayUser.displayName}");
 
             // Immeditaly sync size in case the ray user makes a series of small inputs.
@@ -184,10 +183,6 @@ namespace Azelrack.SizeRay
                 Debug.LogWarning($"Force stop has been triggered to protect user {Networking.LocalPlayer.playerId} against infinite size change, "+
                  "probably caused by a network issue.");
             _currentRayUser = null;
-
-            // Checking if local player is valid to avoid creating errors when local player is leaving and world unloads them.
-            if (Utilities.IsValid(Networking.LocalPlayer) && LockTargetRescaleDuringRay)
-                Networking.LocalPlayer.SetManualAvatarScalingAllowed(true);
         }
     }
 }

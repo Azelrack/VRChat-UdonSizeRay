@@ -61,11 +61,12 @@ namespace Azelrack.SizeRay
 
         #region Fields
 
+        // Scale sync
         [UdonSynced]
         private Vector3 _defaultScale;
-
         [UdonSynced]
         private Vector3 _currentScale = Vector3.one;
+        private float _lastRayScaleSync;
 
         // User settings
         private int _currentMode = 0;
@@ -89,8 +90,6 @@ namespace Azelrack.SizeRay
         private float _rayStopped = 0f;
         private float _lastSentRay;
 
-        private float _lastRayScaleSync;
-
         #endregion
 
         #region Customizable Settings
@@ -102,8 +101,10 @@ namespace Azelrack.SizeRay
         [Tooltip("Select the layers that will block ray targetting. If no layer is selected, the ray will be able to target players through walls.")]
         [SerializeField] private LayerMask _detectorBlockingLayers;
 
-        [Tooltip("Prevents the target player to change its size when the ray is used on them. WILL BYPASS YOUR WORLD SETTINGS!")]
-        [SerializeField] private bool _lockTargetRescaleDuringRay = true;
+        [Tooltip("The minimum size the ray will shrink a player. "
+            + "SDK recommends 0.2min (20cm), in practice you can go down as 0.1 (10cm) before your players will start to have issues. "
+            + "0.05f should be ok, but never go below that, as they might not just get physics issues, but can also get stuck by the SDK!")]
+        [SerializeField] private float _minimumSize = 0.05f;
 
         [Header("--- Debug ---")]
         [Tooltip("Draws in editor raycast gizmos.")]
@@ -158,7 +159,7 @@ namespace Azelrack.SizeRay
             }
         }
 
-        public bool LockTargetRescaleDuringRay => _lockTargetRescaleDuringRay;
+        public float MinimumSize => _minimumSize;
 
         #endregion
 
@@ -217,6 +218,8 @@ namespace Azelrack.SizeRay
                 var sizeTransfertdiff = _targetOriginalSize - _targetEstimatedSize;
                 var localPlayerHeight = Networking.LocalPlayer.GetAvatarEyeHeightAsMeters();
                 var heightLerp = Mathf.Lerp(localPlayerHeight, localPlayerHeight + sizeTransfertdiff, Time.deltaTime);
+                // Never shrink below 1cm, as the SDK will bug below that and lock the player resize.
+                heightLerp = Mathf.Max(heightLerp, _minimumSize);
                 Networking.LocalPlayer.SetAvatarEyeHeightByMeters(heightLerp);
             }
 

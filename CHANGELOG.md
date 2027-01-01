@@ -5,11 +5,12 @@
 - Target stays locked as long as the ray is used on them.
 - Respawn button in world menu.
 - Ray size is synchronized between players.
+- Customizable minimum size option, always enforced to avoid players getting stuck.
 ### Change
 - Increased refresh rate on target side to 25hz, for resize to feel more fluid.
 - Removed the old power 1 and 2, as they were too weak to be useful, there is now just 3 power modes.
-- Locking the target's ability to change their size when the ray is used on them is now a world creator option.
 - Raised SFX volume that we couldn't even hear ingame.
+- Removed the option to lock target's ability to change their size when under the effect of the ray, as it can cause a lot of issues with other world scripts.
 
 ## 0.1.0
 ### New
